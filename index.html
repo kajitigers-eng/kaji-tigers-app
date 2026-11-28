@@ -141,6 +141,12 @@
           <button @click="refreshData" title="データを再読み込み" class="p-1.5 rounded-xl bg-blue-800/80 hover:bg-blue-700 active:scale-95 text-white transition">
             <span :class="{'inline-block animate-spin': loading}">🔄</span>
           </button>
+
+          <!-- 使い方ガイド（常時表示） -->
+          <a href="guide.html" target="_blank" rel="noopener" title="使い方ガイドを開く"
+            class="w-8 h-8 flex items-center justify-center rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-sm font-black shadow transition">
+            ？
+          </a>
         </div>
       </div>
 
@@ -251,10 +257,6 @@
                 
                 <!-- 操作ボタン群（PDF保存 & 案内） -->
                 <div class="flex items-center space-x-2 no-print">
-                  <a href="guide.html" target="_blank" rel="noopener"
-                    class="flex items-center space-x-1 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow transition">
-                    <span>？</span>
-                  </a>
                   <button @click="downloadCalendarPDF"
                     class="flex items-center space-x-1 px-3 py-1.5 bg-red-600 hover:bg-red-700 active:scale-95 text-white rounded-xl text-xs font-bold shadow transition">
                     <span>📥</span>
