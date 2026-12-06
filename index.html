@@ -755,9 +755,9 @@
               </div>
 
               <div>
-                <label class="block font-bold text-slate-700 mb-1">活動場所</label>
+                <label class="block font-bold text-slate-700 mb-1">集合場所</label>
                 <select v-model="formData.place" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 font-bold text-base sm:text-sm">
-                  <option value="" disabled selected>活動場所を選択</option>
+                  <option value="" disabled selected>集合場所を選択</option>
                   <option v-for="p in placeChoices" :key="p" :value="p">{{ p }}</option>
                 </select>
                 <input v-if="formData.place === 'その他'" type="text" v-model="formData.placeOther" placeholder="具体的な場所を入力してください"
@@ -938,7 +938,7 @@
               </span>
             </div>
             <div v-if="!isAllCategory(selectedDetailItem.category)" class="flex items-center justify-between">
-              <span class="text-slate-500 font-medium">活動場所</span>
+              <span class="text-slate-500 font-medium">{{ (selectedDetailItem.place1 || selectedDetailItem.place2) ? '集合場所' : '活動場所' }}</span>
               <span class="font-bold text-slate-900 flex items-center">
                 <span class="mr-1 text-sm">📍</span>
                 {{ selectedDetailItem.place || '-' }}
@@ -1700,11 +1700,11 @@
               return;
             }
             if (!formData.value.place) {
-              alert("活動場所を選択してください。");
+              alert("集合場所を選択してください。");
               return;
             }
             if (formData.value.place === 'その他' && !formData.value.placeOther.trim()) {
-              alert("活動場所の「その他」の内容を入力してください。");
+              alert("集合場所の「その他」の内容を入力してください。");
               return;
             }
           }
@@ -1846,7 +1846,8 @@
           };
           const hasGame2 = item.tournament2 || item.opponent2 || item.matchStartTime2 || item.place2 || item.activity2 || item.umpire2 || item.pitchCount2 || item.recorder2;
 
-          let msg = `【加治タイガース 予定連絡】⚾\n----------------------------\n■ 対象: ${displayCat}\n■ 日時: ${item.displayDateTime}\n■ 場所: ${item.place}\n■ 内容: ${item.activity}\n`;
+          const placeLabel = (item.place1 || item.place2) ? '集合場所' : '場所';
+          let msg = `【加治タイガース 予定連絡】⚾\n----------------------------\n■ 対象: ${displayCat}\n■ 日時: ${item.displayDateTime}\n■ ${placeLabel}: ${item.place}\n■ 内容: ${item.activity}\n`;
           if (hasGame2) msg += `【1試合目】\n`;
           if (item.tournament) msg += `■ 大会名: ${item.tournament}\n`;
           if (item.opponent) msg += `■ 対戦相手: ${item.opponent}\n`;
