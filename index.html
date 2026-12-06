@@ -766,9 +766,9 @@
               <!-- 試合情報（任意） -->
               <div class="bg-blue-50/60 p-3.5 rounded-2xl border border-blue-100 space-y-2.5">
                 <span class="font-bold text-blue-900 block text-xs">【試合時のみ入力】</span>
+                <span class="font-bold text-blue-900 block text-xs pt-1">1試合目</span>
                 <input type="text" v-model="formData.tournament" placeholder="大会名（略称） 例: 春期大会、西部沿線など"
                   class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
-                <span class="font-bold text-blue-900 block text-xs pt-1">1試合目</span>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input type="text" v-model="formData.opponent" placeholder="対戦相手" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
                   <div class="flex items-center space-x-1.5">
@@ -798,6 +798,8 @@
                   </div>
                 </div>
                 <span class="font-bold text-blue-900 block text-xs pt-1">2試合目（ある場合のみ）</span>
+                <input type="text" v-model="formData.tournament2" placeholder="大会名（2試合目）※1試合目と違う場合"
+                  class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <input type="text" v-model="formData.opponent2" placeholder="対戦相手（2試合目）" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
                   <div class="flex items-center space-x-1.5">
@@ -812,6 +814,8 @@
                     </select>
                   </div>
                 </div>
+                <input type="text" v-model="formData.place2" placeholder="会場（2試合目）※1試合目と違う場合 例: 岩沢"
+                  class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
                 <div class="grid grid-cols-3 gap-2">
                   <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">審判（名）</label>
@@ -933,7 +937,7 @@
           </div>
 
           <!-- 試合情報 -->
-          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2"
+          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2"
                class="bg-blue-50/60 rounded-2xl p-4 border border-blue-100 space-y-2">
             <div class="font-bold text-blue-950 text-xs sm:text-sm border-b border-blue-200/60 pb-1.5 flex items-center">
               <span class="mr-1">⚾</span> 試合情報
@@ -962,8 +966,12 @@
               <span class="text-slate-500">記録員</span>
               <span class="font-bold text-slate-800">{{ staffText(selectedDetailItem.recorder) }}</span>
             </div>
-            <div v-if="selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2" class="pt-1.5 mt-1 border-t border-blue-200/60 space-y-2">
+            <div v-if="selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2" class="pt-1.5 mt-1 border-t border-blue-200/60 space-y-2">
               <div class="font-bold text-blue-950 text-xs">2試合目</div>
+              <div v-if="selectedDetailItem.tournament2" class="flex justify-between">
+                <span class="text-slate-500">大会名</span>
+                <span class="font-bold text-slate-800">{{ selectedDetailItem.tournament2 }}</span>
+              </div>
               <div v-if="selectedDetailItem.opponent2" class="flex justify-between">
                 <span class="text-slate-500">対戦相手</span>
                 <span class="font-bold text-blue-900">vs {{ selectedDetailItem.opponent2 }}</span>
@@ -971,6 +979,10 @@
               <div v-if="selectedDetailItem.matchStartTime2" class="flex justify-between">
                 <span class="text-slate-500">試合開始</span>
                 <span class="font-bold text-slate-800">{{ selectedDetailItem.matchStartTime2 }}〜</span>
+              </div>
+              <div v-if="selectedDetailItem.place2" class="flex justify-between">
+                <span class="text-slate-500">会場</span>
+                <span class="font-bold text-slate-900">📍 {{ selectedDetailItem.place2 }}</span>
               </div>
               <div v-if="selectedDetailItem.umpire2" class="flex justify-between">
                 <span class="text-slate-500">審判</span>
@@ -1145,6 +1157,8 @@
           umpire2: '',
           pitchCount2: '',
           recorder2: '',
+          tournament2: '',
+          place2: '',
           lunch: '不要',
           note: ''
         });
@@ -1379,6 +1393,8 @@
           formData.value.umpire2 = item.umpire2 || '';
           formData.value.pitchCount2 = item.pitchCount2 || '';
           formData.value.recorder2 = item.recorder2 || '';
+          formData.value.tournament2 = item.tournament2 || '';
+          formData.value.place2 = item.place2 || '';
           formData.value.lunch = item.lunch || '不要';
 
           if (type === '中止（雨天など）') {
