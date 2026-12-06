@@ -594,17 +594,17 @@
               <div class="grid grid-cols-3 gap-2">
                 <button type="button" @click="setFormType('新規登録')"
                   :class="formData.type === '新規登録' ? 'bg-blue-800 text-white font-bold shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                  class="py-2.5 rounded-xl text-center text-xs font-bold transition">
+                  class="py-3 rounded-xl text-center text-sm font-bold transition">
                   新規登録
                 </button>
                 <button type="button" @click="setFormType('予定の変更')"
                   :class="formData.type === '予定の変更' ? 'bg-amber-600 text-white font-bold shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                  class="py-2.5 rounded-xl text-center text-xs font-bold transition">
+                  class="py-3 rounded-xl text-center text-sm font-bold transition">
                   予定の変更
                 </button>
                 <button type="button" @click="setFormType('中止（雨天など）')"
                   :class="formData.type === '中止（雨天など）' ? 'bg-red-600 text-white font-bold shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
-                  class="py-2.5 rounded-xl text-center text-xs font-bold transition">
+                  class="py-3 rounded-xl text-center text-sm font-bold transition">
                   中止
                 </button>
               </div>
@@ -628,7 +628,7 @@
               </div>
               <div v-else class="space-y-1.5">
                 <select v-model="selectedUpcomingScheduleId" @change="onSelectUpcomingSchedule"
-                  class="w-full bg-white border-2 border-amber-400 rounded-xl p-2.5 font-bold text-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-amber-500 shadow-sm">
+                  class="w-full bg-white border-2 border-amber-400 rounded-xl p-3 font-bold text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-amber-500 shadow-sm">
                   <option value="" disabled selected>タップして対象予定を選択してください</option>
                   <option v-for="item in upcomingSchedules" :key="item.id" :value="item.id">
                     {{ item.dateFormatted }} 【{{ item.category }}】 {{ item.meetingTime ? item.meetingTime + '〜' : '' }} {{ item.place || '場所未定' }} ({{ item.activity }})
@@ -651,7 +651,7 @@
                 <!-- 全てボタン -->
                 <button type="button" @click="toggleCategory('全て')"
                   :class="formData.categories.includes('全て') ? 'bg-purple-600 text-white font-extrabold shadow-sm' : 'bg-purple-50 text-purple-900 border border-purple-200'"
-                  class="py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
+                  class="py-3 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
                   <span>👥</span>
                   <span>全て</span>
                 </button>
@@ -659,7 +659,7 @@
                 <!-- Aチーム -->
                 <button type="button" @click="toggleCategory('Aチーム')"
                   :class="formData.categories.includes('Aチーム') ? 'bg-blue-600 text-white font-extrabold shadow-sm' : 'bg-blue-50 text-blue-900 border border-blue-200'"
-                  class="py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
+                  class="py-3 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
                   <span>🔵</span>
                   <span>Aチーム</span>
                 </button>
@@ -667,7 +667,7 @@
                 <!-- Bチーム -->
                 <button type="button" @click="toggleCategory('Bチーム')"
                   :class="formData.categories.includes('Bチーム') ? 'bg-emerald-600 text-white font-extrabold shadow-sm' : 'bg-emerald-50 text-emerald-900 border border-emerald-200'"
-                  class="py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
+                  class="py-3 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
                   <span>🟢</span>
                   <span>Bチーム</span>
                 </button>
@@ -675,7 +675,7 @@
                 <!-- Cチーム -->
                 <button type="button" @click="toggleCategory('Cチーム')"
                   :class="formData.categories.includes('Cチーム') ? 'bg-amber-500 text-white font-extrabold shadow-sm' : 'bg-amber-50 text-amber-900 border border-amber-200'"
-                  class="py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
+                  class="py-3 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
                   <span>🟠</span>
                   <span>Cチーム</span>
                 </button>
@@ -683,7 +683,7 @@
                 <!-- 低学年 -->
                 <button type="button" @click="toggleCategory('低学年')"
                   :class="formData.categories.includes('低学年') ? 'bg-rose-500 text-white font-extrabold shadow-sm' : 'bg-rose-50 text-rose-900 border border-rose-200'"
-                  class="py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1">
+                  class="py-3 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
                   <span>🟣</span>
                   <span>低学年</span>
                 </button>
@@ -702,7 +702,7 @@
             <!-- 活動日 -->
             <div>
               <label class="block font-bold text-slate-700 mb-1">活動日</label>
-              <input type="date" v-model="formData.date" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 font-bold">
+              <input type="date" v-model="formData.date" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 font-bold text-base sm:text-sm">
             </div>
 
             <!-- 「全て」選択時の備考入力欄 -->
@@ -715,7 +715,7 @@
                 <label class="block font-bold text-purple-950 mb-1 text-xs">備考・全体連絡事項（必須）</label>
                 <textarea v-model="formData.note" rows="4"
                   placeholder="例: 雨天のため全学年活動中止。グラウンド清掃（保護者集合9:00）。保護者会のお知らせなど"
-                  class="w-full bg-white border border-purple-300 rounded-xl p-2.5 text-slate-800 text-xs sm:text-sm focus:ring-2 focus:ring-purple-400"></textarea>
+                  class="w-full bg-white border border-purple-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-purple-400"></textarea>
               </div>
             </div>
 
@@ -724,14 +724,21 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block font-bold text-slate-700 mb-1">集合時間</label>
-                  <select v-model="formData.meetingTime" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold text-slate-800">
-                    <option value="" disabled selected>集合時間を選択</option>
-                    <option v-for="time in timeChoices" :key="time" :value="time">{{ time }}</option>
-                  </select>
+                                    <div class="flex items-center space-x-1.5">
+                    <select v-model="meetingHour" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 text-base sm:text-sm">
+                      <option value="" disabled>時</option>
+                      <option v-for="h in timeHours" :key="h" :value="h">{{ h }}時</option>
+                    </select>
+                    <span class="font-black text-slate-500">:</span>
+                    <select v-model="meetingMinute" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 text-base sm:text-sm">
+                      <option value="" disabled>分</option>
+                      <option v-for="m in timeMinutes" :key="m" :value="m">{{ m }}分</option>
+                    </select>
+                  </div>
                 </div>
                 <div>
                   <label class="block font-bold text-slate-700 mb-1">活動内容</label>
-                  <select v-model="formData.activity" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold text-slate-800">
+                  <select v-model="formData.activity" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 text-base sm:text-sm">
                     <option value="" disabled selected>活動内容を選択</option>
                     <option value="練習">練習</option>
                     <option value="公式戦">公式戦</option>
@@ -743,31 +750,38 @@
 
               <div>
                 <label class="block font-bold text-slate-700 mb-1">活動場所</label>
-                <select v-model="formData.place" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800 font-bold">
+                <select v-model="formData.place" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 font-bold text-base sm:text-sm">
                   <option value="" disabled selected>活動場所を選択</option>
                   <option v-for="p in placeChoices" :key="p" :value="p">{{ p }}</option>
                 </select>
                 <input v-if="formData.place === 'その他'" type="text" v-model="formData.placeOther" placeholder="具体的な場所を入力してください"
-                  class="mt-1.5 w-full bg-amber-50/60 border border-amber-300 rounded-xl p-2.5 text-slate-800">
+                  class="mt-1.5 w-full bg-amber-50/60 border border-amber-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm">
               </div>
 
               <!-- 試合情報（任意） -->
               <div class="bg-blue-50/60 p-3.5 rounded-2xl border border-blue-100 space-y-2.5">
                 <span class="font-bold text-blue-900 block text-xs">【試合時のみ入力】</span>
                 <input type="text" v-model="formData.tournament" placeholder="大会名（略称） 例: 春期大会、西部沿線など"
-                  class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs">
+                  class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-sm">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <input type="text" v-model="formData.opponent" placeholder="対戦相手" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs">
-                  <select v-model="formData.matchStartTime" class="w-full bg-white border border-slate-200 rounded-xl p-2 text-xs">
-                    <option value="">試合開始時間 (任意)</option>
-                    <option v-for="t in timeChoices" :key="t" :value="t">{{ t }}</option>
-                  </select>
+                  <input type="text" v-model="formData.opponent" placeholder="対戦相手" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-sm">
+                  <div class="flex items-center space-x-1.5">
+                    <select v-model="matchHour" class="flex-1 bg-white border border-slate-200 rounded-xl p-2.5 text-sm">
+                      <option value="">試合開始 (任意)</option>
+                      <option v-for="h in timeHours" :key="h" :value="h">{{ h }}時</option>
+                    </select>
+                    <span class="font-black text-slate-500">:</span>
+                    <select v-model="matchMinute" class="flex-1 bg-white border border-slate-200 rounded-xl p-2.5 text-sm">
+                      <option value="" disabled>分</option>
+                      <option v-for="m in timeMinutes" :key="m" :value="m">{{ m }}分</option>
+                    </select>
+                  </div>
                 </div>
               </div>
 
               <div>
                 <label class="block font-bold text-slate-700 mb-1">昼食</label>
-                <select v-model="formData.lunch" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 font-bold text-slate-800">
+                <select v-model="formData.lunch" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 text-base sm:text-sm">
                   <option value="不要">不要</option>
                   <option value="要">要</option>
                 </select>
@@ -776,7 +790,7 @@
               <div>
                 <label class="block font-bold text-slate-700 mb-1">備考・連絡事項</label>
                 <textarea v-model="formData.note" rows="3" placeholder="持ち物、配車台数、注意事項など"
-                  class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-slate-800"></textarea>
+                  class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 text-slate-800 text-base sm:text-sm"></textarea>
               </div>
             </div>
 
@@ -1048,14 +1062,28 @@
         const selectedUpcomingScheduleId = ref(''); // 変更・中止対象の予定ID
 
         const placeChoices = ["加治小A", "加治小B", "加治小C", "加治東小", "美杉台球場", "岩沢", "阿須", "ソフトA", "ソフトB", "その他"];
-        const timeChoices = [];
+        const timeHours = [];
         for (let h = 6; h <= 19; h++) {
-          const hStr = h < 10 ? '0' + h : String(h);
-          for (let m = 0; m < 60; m += 15) {
-            if (h === 19 && m > 0) break;
-            timeChoices.push(`${hStr}:${m === 0 ? '00' : m}`);
-          }
+          timeHours.push(h < 10 ? '0' + h : String(h));
         }
+        const timeMinutes = ['00', '15', '30', '45'];
+        const splitTime_ = (v) => { const p = String(v || '').split(':'); return [p[0] || '', p[1] || '']; };
+        const makeTimeParts_ = (field) => ({
+          hour: computed({
+            get: () => splitTime_(formData.value[field])[0],
+            set: (h) => { const m = splitTime_(formData.value[field])[1] || '00'; formData.value[field] = h ? h + ':' + m : ''; }
+          }),
+          minute: computed({
+            get: () => splitTime_(formData.value[field])[1],
+            set: (m) => { const h = splitTime_(formData.value[field])[0]; if (h) formData.value[field] = h + ':' + m; }
+          })
+        });
+        const meetingTimeParts = makeTimeParts_('meetingTime');
+        const matchTimeParts = makeTimeParts_('matchStartTime');
+        const meetingHour = meetingTimeParts.hour;
+        const meetingMinute = meetingTimeParts.minute;
+        const matchHour = matchTimeParts.hour;
+        const matchMinute = matchTimeParts.minute;
 
         // ==========================================
         // カテゴリー別カラーユーティリティ
@@ -1733,7 +1761,7 @@
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
           isAllCategory, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
-          downloadCalendarPDF, prevMonth, nextMonth, refreshData, placeChoices, timeChoices
+          downloadCalendarPDF, prevMonth, nextMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute
         };
       }
     });
