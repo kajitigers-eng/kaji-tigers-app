@@ -1341,19 +1341,46 @@
         // ==========================================
         // フォーム制御（新規登録 / 予定変更 / 中止）
         // ==========================================
-        const resetFormData = (showNotice = false) => {
+        // フォームに読み込み済みの既存予定（日付・カテゴリー選択時の自動読み込み判定用）
+        const loadedItemId = ref('');
+        const loadedSnapshot = ref(null);
+        const FORM_DATA_FIELDS = ['meetingTime','place','placeOther','activity','tournament','opponent','matchStartTime','umpire','pitchCount','recorder','opponent2','matchStartTime2','umpire2','pitchCount2','recorder2','tournament2','place2','activity2','lunch','note'];
+        const snapshotFormData = () => {
+          const o = {};
+          FORM_DATA_FIELDS.forEach(f => { o[f] = formData.value[f]; });
+          return o;
+        };
+        // 入力途中（未保存の編集）がないか: 初期状態か、読み込んだまま未変更なら true
+        const formIsFreshOrUnmodified = () => {
+          if (loadedSnapshot.value) {
+            return FORM_DATA_FIELDS.every(f => formData.value[f] === loadedSnapshot.value[f]);
+          }
+          const init = createInitialFormData();
+          return FORM_DATA_FIELDS.every(f => formData.value[f] === init[f]);
+        };
+
+        const resetFormData = (showNotice = false, keepDateCategory = false) => {
+          const keepDate = keepDateCategory ? formData.value.date : '';
+          const keepCategories = keepDateCategory ? [...formData.value.categories] : [];
           formData.value = createInitialFormData();
+          formData.value.date = keepDate;
+          formData.value.categories = keepCategories;
           selectedUpcomingScheduleId.value = '';
+          loadedItemId.value = '';
+          loadedSnapshot.value = null;
           if (showNotice) {
             showToast("フォームを初期状態にリセットしました");
           }
         };
 
         const setFormType = (type) => {
-          formData.value.type = type;
           if (type === '新規登録') {
-            resetFormData(false);
+            // 日付・カテゴリーは残して空にする（同じ日に別予定を新規登録しやすく）
+            resetFormData(false, true);
+            formData.value.type = type;
           } else {
+            formData.value.type = type;
+            maybeAutoLoadExisting();
             if (!selectedUpcomingScheduleId.value && upcomingSchedules.value.length > 0) {
               showToast(`📌 ${type === '予定の変更' ? '変更' : '中止'}する対象の予定を選択してください`);
             }
@@ -1413,10 +1440,35 @@
           }
 
           selectedUpcomingScheduleId.value = item.id;
+          loadedItemId.value = item.id;
+          loadedSnapshot.value = snapshotFormData();
           currentTab.value = 'create';
           selectedDetailItem.value = null;
           showToast(`📋 ${item.dateFormatted || ''} 【${item.category}】 の予定を読み込みました`);
         };
+
+        // 登録済みの日付・カテゴリーを選んだら、既存内容を自動で読み込む
+        const maybeAutoLoadExisting = () => {
+          const date = formData.value.date;
+          const cats = formData.value.categories;
+          if (!date || cats.length !== 1) return;
+          const parts = date.split('-').map(Number);
+          if (parts.length !== 3) return;
+          const matches = schedules.value.filter(it =>
+            it.year === parts[0] && it.month === parts[1] && it.day === parts[2] &&
+            it.category === cats[0] && !it.isCanceled);
+          if (matches.length === 0) return;
+          if (!formIsFreshOrUnmodified()) return;
+          if (matches.length > 1) {
+            showToast(`📌 この日は【${cats[0]}】の予定が${matches.length}件あります。変更対象を選んでください`);
+            return;
+          }
+          const item = matches[0];
+          if (item.id === loadedItemId.value) return;
+          const type = formData.value.type === '新規登録' ? '予定の変更' : formData.value.type;
+          loadScheduleIntoForm(item, type);
+        };
+        watch([() => formData.value.date, () => formData.value.categories.join(',')], maybeAutoLoadExisting);
 
         const startEditSchedule = (item) => {
           loadScheduleIntoForm(item, '予定の変更');
