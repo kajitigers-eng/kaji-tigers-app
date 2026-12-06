@@ -814,8 +814,15 @@
                     </select>
                   </div>
                 </div>
-                <input type="text" v-model="formData.place2" placeholder="会場（2試合目）※1試合目と違う場合 例: 岩沢"
-                  class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
+                <div class="grid grid-cols-2 gap-2">
+                  <select v-model="formData.activity2" class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
+                    <option value="">種別（2試合目）</option>
+                    <option value="公式戦">公式戦</option>
+                    <option value="練習試合">練習試合</option>
+                  </select>
+                  <input type="text" v-model="formData.place2" placeholder="会場（2試合目）※違う場合"
+                    class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
+                </div>
                 <div class="grid grid-cols-3 gap-2">
                   <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">審判（名）</label>
@@ -937,7 +944,7 @@
           </div>
 
           <!-- 試合情報 -->
-          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2"
+          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2 || selectedDetailItem.activity2"
                class="bg-blue-50/60 rounded-2xl p-4 border border-blue-100 space-y-2">
             <div class="font-bold text-blue-950 text-xs sm:text-sm border-b border-blue-200/60 pb-1.5 flex items-center">
               <span class="mr-1">⚾</span> 試合情報
@@ -966,8 +973,8 @@
               <span class="text-slate-500">記録員</span>
               <span class="font-bold text-slate-800">{{ staffText(selectedDetailItem.recorder) }}</span>
             </div>
-            <div v-if="selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2" class="pt-1.5 mt-1 border-t border-blue-200/60 space-y-2">
-              <div class="font-bold text-blue-950 text-xs">2試合目</div>
+            <div v-if="selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2 || selectedDetailItem.activity2" class="pt-1.5 mt-1 border-t border-blue-200/60 space-y-2">
+              <div class="font-bold text-blue-950 text-xs">2試合目{{ selectedDetailItem.activity2 ? '（' + selectedDetailItem.activity2 + '）' : '' }}</div>
               <div v-if="selectedDetailItem.tournament2" class="flex justify-between">
                 <span class="text-slate-500">大会名</span>
                 <span class="font-bold text-slate-800">{{ selectedDetailItem.tournament2 }}</span>
@@ -1159,6 +1166,7 @@
           recorder2: '',
           tournament2: '',
           place2: '',
+          activity2: '',
           lunch: '不要',
           note: ''
         });
@@ -1395,6 +1403,7 @@
           formData.value.recorder2 = item.recorder2 || '';
           formData.value.tournament2 = item.tournament2 || '';
           formData.value.place2 = item.place2 || '';
+          formData.value.activity2 = item.activity2 || '';
           formData.value.lunch = item.lunch || '不要';
 
           if (type === '中止（雨天など）') {
@@ -1748,13 +1757,32 @@
             return msg;
           }
 
+          const staffLine = (umpire, pitchCount, recorder) => {
+            const parts = [];
+            if (umpire) parts.push(`審判: ${staffText(umpire)}`);
+            if (pitchCount) parts.push(`球数カウント: ${staffText(pitchCount)}`);
+            if (recorder) parts.push(`記録員: ${staffText(recorder)}`);
+            return parts.length ? `■ ${parts.join(' / ')}\n` : '';
+          };
+          const hasGame2 = item.tournament2 || item.opponent2 || item.matchStartTime2 || item.place2 || item.activity2 || item.umpire2 || item.pitchCount2 || item.recorder2;
+
           let msg = `【加治タイガース 予定連絡】⚾\n----------------------------\n■ 対象: ${displayCat}\n■ 日時: ${item.displayDateTime}\n■ 場所: ${item.place}\n■ 内容: ${item.activity}\n`;
+          if (hasGame2) msg += `【1試合目】\n`;
           if (item.tournament) msg += `■ 大会名: ${item.tournament}\n`;
           if (item.opponent) msg += `■ 対戦相手: ${item.opponent}\n`;
           if (item.matchStartTime) msg += `■ 試合開始: ${item.matchStartTime}〜\n`;
+          msg += staffLine(item.umpire, item.pitchCount, item.recorder);
+          if (hasGame2) {
+            msg += `【2試合目】${item.activity2 ? '（' + item.activity2 + '）' : ''}\n`;
+            if (item.tournament2) msg += `■ 大会名: ${item.tournament2}\n`;
+            if (item.opponent2) msg += `■ 対戦相手: ${item.opponent2}\n`;
+            if (item.matchStartTime2) msg += `■ 試合開始: ${item.matchStartTime2}〜\n`;
+            if (item.place2) msg += `■ 会場: ${item.place2}\n`;
+            msg += staffLine(item.umpire2, item.pitchCount2, item.recorder2);
+          }
           if (item.note) msg += `■ 備考: ${item.note}\n`;
           msg += `----------------------------`;
-          if (String(item.activity || '').includes('練習試合')) {
+          if (String(item.activity || '').includes('練習試合') || String(item.activity2 || '').includes('練習試合')) {
             msg += `\n差し入れ等の交換は行っておりません。ご了承ください。`;
           }
           return msg;
