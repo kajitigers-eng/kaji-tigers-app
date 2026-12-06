@@ -784,6 +784,8 @@
                     </select>
                   </div>
                 </div>
+                <input type="text" v-model="formData.place1" placeholder="会場（1試合目）※集合場所と違う場合"
+                  class="w-full bg-white border border-slate-200 rounded-xl p-2.5 text-base sm:text-sm">
                 <div class="grid grid-cols-3 gap-2">
                   <div>
                     <label class="block text-[11px] font-bold text-slate-600 mb-1">審判（名）</label>
@@ -945,7 +947,7 @@
           </div>
 
           <!-- 試合情報 -->
-          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2 || selectedDetailItem.activity2"
+          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.place1 || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2 || selectedDetailItem.activity2"
                class="bg-blue-50/60 rounded-2xl p-4 border border-blue-100 space-y-2">
             <div class="font-bold text-blue-950 text-xs sm:text-sm border-b border-blue-200/60 pb-1.5 flex items-center">
               <span class="mr-1">⚾</span> 試合情報
@@ -961,6 +963,10 @@
             <div v-if="selectedDetailItem.matchStartTime" class="flex justify-between">
               <span class="text-slate-500">試合開始</span>
               <span class="font-bold text-slate-800">{{ selectedDetailItem.matchStartTime }}〜</span>
+            </div>
+            <div v-if="selectedDetailItem.place1" class="flex justify-between">
+              <span class="text-slate-500">会場</span>
+              <span class="font-bold text-slate-900">📍 {{ selectedDetailItem.place1 }}</span>
             </div>
             <div v-if="selectedDetailItem.umpire" class="flex justify-between">
               <span class="text-slate-500">審判</span>
@@ -1160,6 +1166,7 @@
           umpire: '',
           pitchCount: '',
           recorder: '',
+          place1: '',
           opponent2: '',
           matchStartTime2: '',
           umpire2: '',
@@ -1353,7 +1360,7 @@
         // フォームに読み込み済みの既存予定（日付・カテゴリー選択時の自動読み込み判定用）
         const loadedItemId = ref('');
         const loadedSnapshot = ref(null);
-        const FORM_DATA_FIELDS = ['meetingTime','place','placeOther','activity','tournament','opponent','matchStartTime','umpire','pitchCount','recorder','opponent2','matchStartTime2','umpire2','pitchCount2','recorder2','tournament2','place2','activity2','lunch','note'];
+        const FORM_DATA_FIELDS = ['meetingTime','place','placeOther','activity','tournament','opponent','matchStartTime','umpire','pitchCount','recorder','opponent2','matchStartTime2','umpire2','pitchCount2','recorder2','tournament2','place2','activity2','place1','lunch','note'];
         const snapshotFormData = () => {
           const o = {};
           FORM_DATA_FIELDS.forEach(f => { o[f] = formData.value[f]; });
@@ -1439,6 +1446,7 @@
           formData.value.recorder2 = item.recorder2 || '';
           formData.value.tournament2 = item.tournament2 || '';
           formData.value.place2 = item.place2 || '';
+          formData.value.place1 = item.place1 || '';
           formData.value.activity2 = item.activity2 || '';
           formData.value.lunch = item.lunch || '不要';
 
@@ -1843,6 +1851,7 @@
           if (item.tournament) msg += `■ 大会名: ${item.tournament}\n`;
           if (item.opponent) msg += `■ 対戦相手: ${item.opponent}\n`;
           if (item.matchStartTime) msg += `■ 試合開始: ${item.matchStartTime}〜\n`;
+          if (item.place1) msg += `■ 会場: ${item.place1}\n`;
           msg += staffLine(item.umpire, item.pitchCount, item.recorder);
           if (hasGame2) {
             msg += `【2試合目】${item.activity2 ? '（' + item.activity2 + '）' : ''}\n`;
