@@ -743,14 +743,14 @@
                   </div>
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">活動内容</label>
-                  <select v-model="formData.activity" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-3 font-bold text-slate-800 text-base sm:text-sm">
-                    <option value="" disabled selected>活動内容を選択</option>
-                    <option value="練習">練習</option>
-                    <option value="公式戦">公式戦</option>
-                    <option value="練習試合">練習試合</option>
-                    <option value="イベント">イベント</option>
-                  </select>
+                  <label class="block font-bold text-slate-700 mb-1">活動内容 <span class="text-[11px] text-slate-400 font-bold">複数選択可</span></label>
+                  <div class="grid grid-cols-4 gap-1.5">
+                    <button v-for="a in activityChoices" :key="a" type="button" @click="toggleActivity(a)"
+                      :class="isActivitySelected(a) ? 'bg-blue-800 text-white font-bold shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'"
+                      class="py-3 px-1 rounded-xl text-center text-xs sm:text-sm font-bold transition">
+                      {{ a }}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -1176,6 +1176,14 @@
         const selectedUpcomingScheduleId = ref(''); // 変更・中止対象の予定ID
 
         const placeChoices = ["加治小A", "加治小B", "加治小C", "加治東小", "美杉台球場", "岩沢", "阿須", "ソフトA", "ソフトB", "その他"];
+        // 活動内容は複数選択可。formData.activity には「公式戦・練習試合」のように連結して保持する
+        const activityChoices = ['練習', '公式戦', '練習試合', 'イベント'];
+        const toggleActivity = (a) => {
+          const cur = formData.value.activity ? formData.value.activity.split('・') : [];
+          const next = cur.includes(a) ? cur.filter(x => x !== a) : [...cur, a];
+          formData.value.activity = activityChoices.filter(x => next.includes(x)).join('・');
+        };
+        const isActivitySelected = (a) => (formData.value.activity || '').split('・').includes(a);
         const timeHours = [];
         for (let h = 6; h <= 19; h++) {
           timeHours.push(h < 10 ? '0' + h : String(h));
@@ -2018,7 +2026,7 @@
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
           isAllCategory, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
-          downloadCalendarPDF, prevMonth, nextMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit
+          downloadCalendarPDF, prevMonth, nextMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit, activityChoices, toggleActivity, isActivitySelected
         };
       }
     });
