@@ -1468,7 +1468,7 @@
           const type = formData.value.type === '新規登録' ? '予定の変更' : formData.value.type;
           loadScheduleIntoForm(item, type);
         };
-        watch([() => formData.value.date, () => formData.value.categories.join(',')], maybeAutoLoadExisting);
+        watch([() => formData.value.date, () => formData.value.categories.join(','), () => schedules.value.length], maybeAutoLoadExisting);
 
         const startEditSchedule = (item) => {
           loadScheduleIntoForm(item, '予定の変更');
