@@ -525,14 +525,14 @@
       <section v-if="currentTab === 'line' && isAdmin" class="space-y-3.5">
         <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="font-bold text-sm text-slate-700">LINE連絡文 コピー</span>
+            <span class="font-bold text-sm text-slate-700">LINE連絡文 コピー <span class="text-xs text-slate-400 font-bold">{{ generatedLineMessages.length }}件</span></span>
             <span class="text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded font-bold">管理機能</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm">
             <div>
-              <label class="block text-slate-400 text-xs mb-1">カテゴリー</label>
-              <select v-model="lineFilterCategory" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 font-bold text-slate-700">
+              <label class="block text-slate-500 text-xs font-bold mb-1">カテゴリー</label>
+              <select v-model="lineFilterCategory" class="w-full bg-slate-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-700 text-base sm:text-sm">
                 <option value="すべて">すべて</option>
                 <option value="Aチーム">Aチーム (+全て)</option>
                 <option value="Bチーム">Bチーム (+全て)</option>
@@ -542,10 +542,11 @@
               </select>
             </div>
             <div>
-              <label class="block text-slate-400 text-xs mb-1">日程</label>
-              <select v-model="lineSelectedDate" class="w-full bg-slate-50 border border-slate-200 rounded-xl p-2 font-bold text-slate-700">
-                <option value="all">全日程</option>
-                <option v-for="d in availableDates" :key="d" :value="d">{{ d }}</option>
+              <label class="block text-slate-500 text-xs font-bold mb-1">日にち</label>
+              <select v-model="lineSelectedDate" class="w-full bg-slate-50 border-2 border-slate-300 rounded-xl p-3 font-bold text-slate-700 text-base sm:text-sm">
+                <option value="upcoming">本日以降</option>
+                <option v-for="d in availableDates" :key="d.value" :value="d.value">{{ d.label }}</option>
+                <option value="all">全日程（過去含む）</option>
               </select>
             </div>
           </div>
@@ -1141,7 +1142,7 @@
         const selectedCategory = ref('Aチーム');
 
         const lineFilterCategory = ref('すべて');
-        const lineSelectedDate = ref('all');
+        const lineSelectedDate = ref('upcoming'); // 既定は本日以降のみ表示
         const schedules = ref([]);
 
         // 登録フォームデータ（初期値：完全にフラット）
@@ -1788,9 +1789,20 @@
         });
 
         const availableDates = computed(() => {
-          const set = new Set();
-          schedules.value.forEach(s => { if (s.dateFormatted) set.add(s.dateFormatted); });
-          return Array.from(set);
+          const now = new Date();
+          const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+          const map = new Map();
+          schedules.value.forEach(s => {
+            if (!s.year || !s.month || !s.day) return;
+            const d = new Date(s.year, s.month - 1, s.day, 0, 0, 0);
+            if (d < today) return;
+            const key = `${s.year}-${s.month}-${s.day}`;
+            if (!map.has(key)) {
+              const label = (s.year !== now.getFullYear() ? s.year + '年' : '') + (s.dateFormatted || `${s.month}/${s.day}`);
+              map.set(key, { value: key, label: label, time: d.getTime() });
+            }
+          });
+          return Array.from(map.values()).sort((a, b) => a.time - b.time);
         });
 
         const getSingleLineText = (item) => {
@@ -1847,7 +1859,14 @@
             else if (lineFilterCategory.value === '全て') matchCat = isAllCategory(s.category);
             else matchCat = (s.category === lineFilterCategory.value || isAllCategory(s.category));
             if (!matchCat) return false;
-            if (lineSelectedDate.value !== 'all' && s.dateFormatted !== lineSelectedDate.value) return false;
+            if (lineSelectedDate.value === 'upcoming') {
+              const now = new Date();
+              const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+              if (!s.year || !s.month || !s.day) return false;
+              if (new Date(s.year, s.month - 1, s.day, 0, 0, 0) < today) return false;
+            } else if (lineSelectedDate.value !== 'all') {
+              if (`${s.year}-${s.month}-${s.day}` !== lineSelectedDate.value) return false;
+            }
             return true;
           });
 
