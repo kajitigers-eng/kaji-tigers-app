@@ -46,6 +46,24 @@
     .font-rounded { font-family: 'M PLUS Rounded 1c', sans-serif; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* 長い全体連絡で列が右へ広がらないよう、カレンダーの列幅を固定する */
+    .calendar-main-table { table-layout: fixed; }
+    .calendar-main-table th:nth-child(1) { width: 10%; }
+    .calendar-main-table th:nth-child(2),
+    .calendar-main-table th:nth-child(3),
+    .calendar-main-table th:nth-child(4),
+    .calendar-main-table th:nth-child(5) { width: 17.5%; }
+    .calendar-main-table th:nth-child(6) { width: 20%; }
+    .calendar-main-table td { overflow: hidden; }
+    .calendar-main-table td > div { max-width: 100%; }
+    .kt-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
+    .kt-break-anywhere { overflow-wrap: anywhere; }
 
     /* 印刷/PDF保存用スタイル */
     @media print {
@@ -128,7 +146,7 @@
             </button>
           </div>
           <div v-else class="flex items-center space-x-1.5">
-            <button @click="showAuthSwitchModal = true" class="flex items-center space-x-1 px-2.5 py-1 bg-blue-800/90 hover:bg-blue-700 active:scale-95 text-blue-100 rounded-xl text-xs font-bold border border-blue-600/50 transition">
+            <button @click="openAuthSwitchModal" class="flex items-center space-x-1 px-2.5 py-1 bg-blue-800/90 hover:bg-blue-700 active:scale-95 text-blue-100 rounded-xl text-xs font-bold border border-blue-600/50 transition">
               <span>🔐</span>
               <span>管理者</span>
             </button>
@@ -152,14 +170,14 @@
 
       <!-- スマホ最上部ナビゲーションタブ（※管理者時のみコピー・登録タブが出現） -->
       <nav v-if="isAdmin" class="grid grid-cols-3 gap-1 p-1.5 sm:px-6 bg-blue-950/80 border-t border-blue-800/40">
-        <button @click="currentTab = 'schedule'"
+        <button @click="goTab('schedule')"
           :class="currentTab === 'schedule' ? 'bg-blue-700 text-white font-bold shadow-sm' : 'text-blue-200 hover:bg-blue-900/60'"
           class="py-2 px-1 rounded-xl text-xs sm:text-sm flex items-center justify-center space-x-1 transition active:scale-95">
           <span>📅</span>
           <span class="font-rounded font-bold">予定</span>
         </button>
 
-        <button @click="currentTab = 'line'"
+        <button @click="goTab('line')"
           :class="currentTab === 'line' ? 'bg-emerald-600 text-white font-bold shadow-sm' : 'text-emerald-200 hover:bg-blue-900/60'"
           class="py-2 px-1 rounded-xl text-xs sm:text-sm flex items-center justify-center space-x-1 transition active:scale-95">
           <span>📋</span>
@@ -202,13 +220,13 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-sm no-print">
           <!-- 表示モード切替トグル -->
           <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold w-fit">
-            <button @click="viewMode = 'calendar'"
+            <button @click="goViewMode('calendar')"
               :class="viewMode === 'calendar' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
               class="px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
               <span>📅</span>
               <span>カレンダー表</span>
             </button>
-            <button @click="viewMode = 'card'"
+            <button @click="goViewMode('card')"
               :class="viewMode === 'card' ? 'bg-white text-blue-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'"
               class="px-3 py-1.5 rounded-lg transition flex items-center space-x-1">
               <span>🗂️</span>
@@ -413,7 +431,7 @@
                               <span class="mr-0.5">⚠️</span>変更
                             </span>
                           </div>
-                          <div class="text-[11px] font-bold truncate mt-0.5">{{ item.note || '全体連絡' }}</div>
+                          <div class="text-[11px] font-bold kt-clamp-2 mt-0.5">{{ item.note || '全体連絡' }}</div>
                         </div>
                       </td>
                     </tr>
@@ -477,7 +495,7 @@
                   <div v-else-if="isAllCategory(item.category)" class="space-y-1.5">
                     <div class="p-2.5 bg-purple-50/70 rounded-xl border border-purple-200 text-purple-950 space-y-1">
                       <span class="font-bold text-[11px] block text-purple-900">📢 連絡事項:</span>
-                      <p class="whitespace-pre-wrap leading-relaxed text-xs">{{ item.note || '全体連絡' }}</p>
+                      <p class="whitespace-pre-wrap leading-relaxed text-xs kt-break-anywhere">{{ item.note || '全体連絡' }}</p>
                     </div>
                   </div>
 
@@ -879,7 +897,7 @@
     <!-- ========================================== -->
     <div v-if="selectedDetailItem"
          class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3.5 sm:p-4 no-print"
-         @click.self="selectedDetailItem = null">
+         @click.self="closeDetailModal">
       <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100">
         
         <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-950 text-white p-4 flex items-center justify-between">
@@ -890,7 +908,7 @@
               <p class="text-xs text-blue-200">{{ selectedDetailItem.displayDateTime }}</p>
             </div>
           </div>
-          <button @click="selectedDetailItem = null" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-white text-base">
+          <button @click="closeDetailModal" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-white text-base">
             ✕
           </button>
         </div>
@@ -1016,7 +1034,7 @@
           <!-- 備考・連絡事項 -->
           <div v-if="selectedDetailItem.note" class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-1">
             <span class="font-bold text-slate-700 block">📝 備考・連絡事項</span>
-            <p class="text-slate-700 whitespace-pre-wrap leading-relaxed">{{ selectedDetailItem.note }}</p>
+            <p class="text-slate-700 whitespace-pre-wrap leading-relaxed kt-break-anywhere">{{ selectedDetailItem.note }}</p>
           </div>
 
           <!-- 管理者用クイックアクション（本日以降の予定ならワンタップで変更・中止可能） -->
@@ -1056,7 +1074,7 @@
         </div>
 
         <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
-          <button @click="selectedDetailItem = null" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm active:scale-95 transition">
+          <button @click="closeDetailModal" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs sm:text-sm active:scale-95 transition">
             閉じる
           </button>
         </div>
@@ -1079,7 +1097,7 @@
           <input type="password" v-model="adminInputPass" placeholder="管理者パスワード" required
             class="w-full text-center bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-base font-bold tracking-widest focus:ring-2 focus:ring-blue-500 outline-none">
           <div class="grid grid-cols-2 gap-2 pt-1">
-            <button type="button" @click="showAuthSwitchModal = false" class="py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs sm:text-sm hover:bg-slate-200">
+            <button type="button" @click="closeAuthSwitchModal" class="py-2.5 bg-slate-100 text-slate-700 rounded-xl font-bold text-xs sm:text-sm hover:bg-slate-200">
               キャンセル
             </button>
             <button type="submit" class="py-2.5 bg-blue-700 text-white rounded-xl font-bold text-xs sm:text-sm shadow">
@@ -1135,6 +1153,98 @@
         const adminInputPass = ref('');
 
         const selectedDetailItem = ref(null);
+
+        // ==========================================
+        // スマホの「戻る」対応
+        // 詳細・タブ・表示切替・月切替をブラウザ履歴に積み、戻る操作で
+        // アプリを閉じずに1つ前の画面へ戻れるようにする。
+        // 最初の画面では1回目の戻るで案内を出し、2秒以内の2回目で終了する。
+        // ==========================================
+        let applyingHistory = false;
+        let rootBackArmedUntil = 0;
+        const currentHistoryState = (extra = {}) => ({
+          kt: true,
+          tab: currentTab.value,
+          viewMode: viewMode.value,
+          year: selectedYear.value,
+          month: selectedMonth.value,
+          detailId: selectedDetailItem.value ? selectedDetailItem.value.id : null,
+          authModal: showAuthSwitchModal.value,
+          ...extra
+        });
+        const pushHistory = (extra = {}) => {
+          if (applyingHistory) return;
+          try { history.pushState(currentHistoryState(extra), ''); } catch(e) {}
+        };
+        const replaceHistory = (extra = {}) => {
+          try { history.replaceState(currentHistoryState(extra), ''); } catch(e) {}
+        };
+        const goTab = (tab) => {
+          if (currentTab.value === tab) return;
+          currentTab.value = tab;
+          pushHistory();
+        };
+        const goViewMode = (mode) => {
+          if (viewMode.value === mode) return;
+          viewMode.value = mode;
+          pushHistory();
+        };
+        const openAuthSwitchModal = () => {
+          showAuthSwitchModal.value = true;
+          pushHistory();
+        };
+        const closeAuthSwitchModal = () => {
+          if (history.state && history.state.kt && history.state.authModal) {
+            history.back();
+          } else {
+            showAuthSwitchModal.value = false;
+          }
+        };
+        const closeDetailModal = () => {
+          if (history.state && history.state.kt && history.state.detailId) {
+            history.back();
+          } else {
+            selectedDetailItem.value = null;
+          }
+        };
+        const applyHistoryState = (state) => {
+          applyingHistory = true;
+          try {
+            currentTab.value = state.tab || 'schedule';
+            viewMode.value = state.viewMode || 'calendar';
+            if (state.year) selectedYear.value = state.year;
+            if (state.month) selectedMonth.value = state.month;
+            showAuthSwitchModal.value = !!state.authModal;
+            if (state.detailId) {
+              const found = schedules.value.find(it => it.id === state.detailId);
+              selectedDetailItem.value = found || null;
+            } else {
+              selectedDetailItem.value = null;
+            }
+          } finally {
+            applyingHistory = false;
+          }
+        };
+        if (typeof window !== 'undefined') {
+          window.addEventListener('popstate', (event) => {
+            const state = event.state;
+            if (!state || !state.kt) return;
+            if (state.root) {
+              applyHistoryState(state);
+              if (Date.now() < rootBackArmedUntil) {
+                rootBackArmedUntil = 0;
+                history.back();
+              } else {
+                rootBackArmedUntil = Date.now() + 2000;
+                showToast('もう一度戻ると終了します');
+                try { history.pushState(currentHistoryState({ rootGuard: true }), ''); } catch(e) {}
+              }
+              return;
+            }
+            rootBackArmedUntil = 0;
+            applyHistoryState(state);
+          });
+        }
 
         // 描画エラーが起きてもアプリ全体が白くならないよう、モーダルだけ閉じる
         window.__ktOnRenderError = (err) => {
@@ -1404,8 +1514,10 @@
         };
 
         const openCreateTab = () => {
+          const alreadyCreate = currentTab.value === 'create';
           currentTab.value = 'create';
           resetFormData(false);
+          if (!alreadyCreate) pushHistory();
         };
 
         const onSelectUpcomingSchedule = () => {
@@ -1461,6 +1573,7 @@
           loadedSnapshot.value = snapshotFormData();
           currentTab.value = 'create';
           selectedDetailItem.value = null;
+          pushHistory();
           showToast(`📋 ${item.dateFormatted || ''} 【${item.category}】 の予定を読み込みました`);
         };
 
@@ -1606,6 +1719,7 @@
             isAdmin.value = true;
             isAuthenticated.value = true;
             showAuthSwitchModal.value = false;
+            replaceHistory();
             showToast("👑 管理者に切り替わりました");
           } catch (err) {
             console.error("管理者認証エラー:", err);
@@ -1621,6 +1735,9 @@
           isAuthenticated.value = false;
           isAdmin.value = false;
           currentTab.value = 'schedule';
+          selectedDetailItem.value = null;
+          showAuthSwitchModal.value = false;
+          replaceHistory({ rootGuard: true });
           showToast("ログアウトしました");
         };
 
@@ -1745,6 +1862,7 @@
             resetFormData(false);
             await refreshData();
             currentTab.value = 'schedule';
+            replaceHistory();
           } catch (err) {
             clearTimeout(timeoutId);
             console.error("送信エラー:", err);
@@ -1901,6 +2019,7 @@
         const openDetailModal = (item) => {
           if (!item) return;
           selectedDetailItem.value = item;
+          pushHistory();
         };
 
         const handleCellClick = (dateFull, cat) => {
@@ -2009,14 +2128,20 @@
         const prevMonth = () => {
           if (selectedMonth.value === 1) { selectedMonth.value = 12; selectedYear.value -= 1; }
           else { selectedMonth.value -= 1; }
+          pushHistory();
         };
 
         const nextMonth = () => {
           if (selectedMonth.value === 12) { selectedMonth.value = 1; selectedYear.value += 1; }
           else { selectedMonth.value += 1; }
+          pushHistory();
         };
 
         onMounted(() => {
+          try {
+            history.replaceState(currentHistoryState({ root: true }), '');
+            history.pushState(currentHistoryState({ rootGuard: true }), '');
+          } catch(e) {}
           checkAuthStorage();
           if (isAuthenticated.value) {
             refreshData();
@@ -2027,7 +2152,7 @@
           currentTab, viewMode, loading, submitting, toastMessage,
           isAuthenticated, isAdmin, authChecking, inputPasscode, showAuthSwitchModal, adminInputPass,
           handleLogin, verifyAdminPass, logout,
-          selectedDetailItem, openDetailModal, handleCellClick, copyText, copySingleLine, getSingleLineText,
+          selectedDetailItem, openDetailModal, closeDetailModal, openAuthSwitchModal, closeAuthSwitchModal, goTab, goViewMode, handleCellClick, copyText, copySingleLine, getSingleLineText,
           selectedYear, selectedMonth, selectedCategory, categories, monthAllSchedules, monthActiveDays,
           lineFilterCategory, lineSelectedDate, availableDates,
           schedules, filteredSchedules, generatedLineMessages,
