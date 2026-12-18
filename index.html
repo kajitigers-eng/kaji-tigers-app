@@ -64,6 +64,13 @@
       overflow-wrap: anywhere;
     }
     .kt-break-anywhere { overflow-wrap: anywhere; }
+    .kt-clamp-3 {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+    }
 
     /* 印刷/PDF保存用スタイル */
     @media print {
@@ -197,8 +204,13 @@
         <button @click="prevMonth" class="px-3 py-1 rounded-lg bg-blue-800/80 hover:bg-blue-700 text-white font-bold active:scale-95 transition">
           ◀ 前月
         </button>
-        <span class="font-bold text-amber-300 font-rounded text-sm sm:text-base tracking-wide">
-          {{ selectedYear }}年 {{ selectedMonth }}月
+        <span class="flex items-center space-x-2">
+          <span class="font-bold text-amber-300 font-rounded text-sm sm:text-base tracking-wide">
+            {{ selectedYear }}年 {{ selectedMonth }}月
+          </span>
+          <button v-if="!isCurrentMonth" @click="goCurrentMonth" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-black active:scale-95 transition">
+            今月へ
+          </button>
         </span>
         <button @click="nextMonth" class="px-3 py-1 rounded-lg bg-blue-800/80 hover:bg-blue-700 text-white font-bold active:scale-95 transition">
           翌月 ▶
@@ -495,7 +507,7 @@
                   <div v-else-if="isAllCategory(item.category)" class="space-y-1.5">
                     <div class="p-2.5 bg-purple-50/70 rounded-xl border border-purple-200 text-purple-950 space-y-1">
                       <span class="font-bold text-[11px] block text-purple-900">📢 連絡事項:</span>
-                      <p class="whitespace-pre-wrap leading-relaxed text-xs kt-break-anywhere">{{ item.note || '全体連絡' }}</p>
+                      <p class="whitespace-pre-wrap leading-relaxed text-xs kt-clamp-3">{{ item.note || '全体連絡' }}</p>
                     </div>
                   </div>
 
@@ -2125,6 +2137,17 @@
           setTimeout(() => { toastMessage.value = ''; }, 2500);
         };
 
+        const isCurrentMonth = computed(() => {
+          const now = new Date();
+          return selectedYear.value === now.getFullYear() && selectedMonth.value === now.getMonth() + 1;
+        });
+        const goCurrentMonth = () => {
+          const now = new Date();
+          selectedYear.value = now.getFullYear();
+          selectedMonth.value = now.getMonth() + 1;
+          pushHistory();
+        };
+
         const prevMonth = () => {
           if (selectedMonth.value === 1) { selectedMonth.value = 12; selectedYear.value -= 1; }
           else { selectedMonth.value -= 1; }
@@ -2161,7 +2184,7 @@
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
           isAllCategory, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
-          downloadCalendarPDF, prevMonth, nextMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit, activityChoices, toggleActivity, isActivitySelected
+          downloadCalendarPDF, prevMonth, nextMonth, isCurrentMonth, goCurrentMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit, activityChoices, toggleActivity, isActivitySelected
         };
       }
     });
