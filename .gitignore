@@ -1,0 +1,13 @@
+# GAS（Google Apps Script）関連は公開リポジトリに含めない
+gas/
+*.gs
+
+# 一時・作業用ファイル
+scratch_*
+*.bak
+*.log
+
+# OS生成ファイル
+.DS_Store
+Thumbs.db
+desktop.ini
