@@ -1128,6 +1128,11 @@
                 <span>この予定を中止</span>
               </button>
             </div>
+            <button @click="deleteSchedule(selectedDetailItem)" :disabled="submitting"
+              class="w-full py-2.5 px-3 bg-white hover:bg-slate-100 border border-slate-300 active:scale-95 text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center space-x-1 transition disabled:opacity-50">
+              <span>🗑</span>
+              <span>誤登録を取り消す（表示を消す）</span>
+            </button>
           </div>
 
           <!-- LINE連絡文（※管理者のみコピー可能） -->
@@ -1889,7 +1894,8 @@
             if (data && data.error === 'unauthorized') { handleUnauthorized(); return; }
             if (data && data.error) throw new Error(data.error);
 
-            const rawList = Array.isArray(data) ? data : [];
+            const rawList = (Array.isArray(data) ? data : [])
+              .filter(item => !String(item.note || '').includes('誤登録のため表示取消'));
             schedules.value = rawList.map((item, idx) => {
               const statusStr = String(item.status || '').trim();
               const isModified = item.isModified === true || statusStr.includes('変更');
@@ -1919,6 +1925,64 @@
             showToast("❌ データの取得に失敗しました");
           } finally {
             loading.value = false;
+          }
+        };
+
+        // 誤登録の取り消し: 変更・中止の表示を残さず、画面から消す。
+        // GAS変更なしのため、備考に目印を付けてから中止にし、表示側で除外する。
+        // シートには行が残るので、必要なら後から確認できる。
+        const deleteSchedule = async (item) => {
+          if (!item) return;
+          if (!confirm(`${item.dateFormatted || ''}【${item.category}】を誤登録として取り消しますか？\nカレンダー・カード・コピー画面から表示が消えます。`)) return;
+          const y = String(item.year || new Date().getFullYear());
+          const m = String(item.month || 1).padStart(2, '0');
+          const d = String(item.day || 1).padStart(2, '0');
+          const base = {
+            date: `${y}-${m}-${d}`,
+            category: item.category,
+            meetingTime: item.meetingTime || '',
+            place: placeChoices.includes(item.place) ? item.place : (item.place ? 'その他' : ''),
+            placeOther: placeChoices.includes(item.place) ? '' : (item.place || ''),
+            activity: item.activity || '',
+            tournament: item.tournament || '',
+            opponent: item.opponent || '',
+            matchStartTime: item.matchStartTime || '',
+            umpire: item.umpire || '',
+            pitchCount: item.pitchCount || '',
+            recorder: item.recorder || '',
+            opponent2: item.opponent2 || '',
+            matchStartTime2: item.matchStartTime2 || '',
+            umpire2: item.umpire2 || '',
+            pitchCount2: item.pitchCount2 || '',
+            recorder2: item.recorder2 || '',
+            tournament2: item.tournament2 || '',
+            place2: item.place2 || '',
+            activity2: item.activity2 || '',
+            place1: item.place1 || '',
+            lunch: item.lunch || '不要',
+            note: '誤登録のため表示取消',
+            token: getToken()
+          };
+          submitting.value = true;
+          try {
+            for (const type of ['予定の変更', '中止（雨天など）']) {
+              const res = await fetch(GAS_API_URL, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify({ ...base, type })
+              });
+              const result = await res.json();
+              if (result.error === 'unauthorized') { handleUnauthorized(); throw new Error("ログインの有効期限が切れました。再度ログインしてください"); }
+              if (!result.success) throw new Error(result.error || "取り消し処理に失敗しました");
+            }
+            selectedDetailItem.value = null;
+            showToast("🗑 誤登録を取り消しました");
+            await refreshData();
+          } catch (err) {
+            console.error("取り消しエラー:", err);
+            alert("取り消しエラー: " + err.message);
+          } finally {
+            submitting.value = false;
           }
         };
 
@@ -2320,7 +2384,7 @@
           lineFilterCategory, lineSelectedDate, availableDates,
           schedules, filteredSchedules, generatedLineMessages,
           formData, selectedUpcomingScheduleId, upcomingSchedules, isUpcoming,
-          toggleCategory, setFormType, openCreateTab, resetFormData, submitScheduleForm,
+          toggleCategory, setFormType, openCreateTab, deleteSchedule, resetFormData, submitScheduleForm,
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
           isAllCategory, isFacilityCategory, facilityAmpm, facilityUse, facilityLabel, facilityPlaceChoices, facilityUseChoices, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
