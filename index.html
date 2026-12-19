@@ -451,6 +451,25 @@
                   </tbody>
                 </table>
               </div>
+
+              <!-- その他連絡事項（月ごとに自由記入） -->
+              <div v-if="isAdmin || otherNoticeText" class="border-t-2 border-slate-200 bg-amber-50/60 p-3.5 sm:p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="font-black text-amber-950 text-xs sm:text-sm flex items-center">
+                    <span class="mr-1.5">📌</span>その他連絡事項
+                    <span class="ml-2 text-[10px] font-bold text-amber-800">{{ selectedYear }}年{{ selectedMonth }}月</span>
+                  </span>
+                  <button v-if="isAdmin" @click="saveOtherNotice" :disabled="submitting"
+                    class="no-print px-3 py-1.5 bg-amber-600 hover:bg-amber-700 active:scale-95 text-white rounded-xl text-xs font-black shadow transition disabled:opacity-50">
+                    保存
+                  </button>
+                </div>
+                <textarea v-if="isAdmin" v-model="otherNoticeText" rows="3"
+                  placeholder="自由に書けます（例: グラウンド清掃、保護者会、持ち物の連絡など）"
+                  class="no-print w-full bg-white border border-amber-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-amber-400"></textarea>
+                <p v-if="otherNoticeText" class="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm text-slate-800 kt-break-anywhere" :class="{'hidden print:block': isAdmin}">{{ otherNoticeText }}</p>
+                <p v-else-if="!isAdmin" class="text-xs text-slate-500">連絡事項はありません</p>
+              </div>
             </div>
             
             <p class="text-[11px] text-slate-500 text-right pr-2 font-medium no-print">
@@ -1488,6 +1507,51 @@
           return `${place}${ampm ? ' ' + ampm : ''}（${facilityUse(item)}）`;
         };
 
+        // その他連絡事項: 月ごとに1件、category='その他連絡事項'・日付=その月の1日で保存
+        const otherNoticeItem = computed(() => schedules.value.find(s =>
+          s.category === 'その他連絡事項' && s.year === selectedYear.value && s.month === selectedMonth.value) || null);
+        const otherNoticeText = ref('');
+        watch(otherNoticeItem, (item) => {
+          const t = item ? String(item.note || '') : '';
+          otherNoticeText.value = (t === '（なし）') ? '' : t;
+        }, { immediate: true });
+        const saveOtherNotice = async () => {
+          const text = otherNoticeText.value.trim();
+          const payload = {
+            type: otherNoticeItem.value ? '予定の変更' : '新規登録',
+            date: `${selectedYear.value}-${String(selectedMonth.value).padStart(2, '0')}-01`,
+            category: 'その他連絡事項',
+            meetingTime: 'その他連絡事項',
+            place: '',
+            placeOther: '',
+            activity: 'その他連絡事項',
+            tournament: '', opponent: '', matchStartTime: '', umpire: '', pitchCount: '', recorder: '',
+            opponent2: '', matchStartTime2: '', umpire2: '', pitchCount2: '', recorder2: '',
+            tournament2: '', place2: '', activity2: '', place1: '',
+            lunch: '不要',
+            note: text || '（なし）',
+            token: getToken()
+          };
+          submitting.value = true;
+          try {
+            const res = await fetch(GAS_API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            if (result.error === 'unauthorized') { handleUnauthorized(); throw new Error("ログインの有効期限が切れました。再度ログインしてください"); }
+            if (!result.success) throw new Error(result.error || "保存に失敗しました");
+            showToast("📌 その他連絡事項を保存しました");
+            await refreshData();
+          } catch (err) {
+            console.error("保存エラー:", err);
+            alert("保存エラー: " + err.message);
+          } finally {
+            submitting.value = false;
+          }
+        };
+
         const getCategoryBadgeClass = (cat) => {
           if (isFacilityCategory(cat)) return 'bg-teal-100 text-teal-900 border-teal-200';
           if (isAllCategory(cat)) return 'bg-purple-100 text-purple-900 border-purple-200';
@@ -1555,6 +1619,7 @@
           const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
           return schedules.value.filter(s => {
+            if (s.category === 'その他連絡事項') return false;
             if (s.year && s.month && s.day) {
               const target = new Date(s.year, s.month - 1, s.day, 0, 0, 0);
               return target >= today;
@@ -2136,6 +2201,7 @@
           const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
           const map = new Map();
           schedules.value.forEach(s => {
+            if (s.category === 'その他連絡事項') return;
             if (!s.year || !s.month || !s.day) return;
             const d = new Date(s.year, s.month - 1, s.day, 0, 0, 0);
             if (d < today) return;
@@ -2206,6 +2272,7 @@
 
         const generatedLineMessages = computed(() => {
           const targets = schedules.value.filter(s => {
+            if (s.category === 'その他連絡事項') return false;
             let matchCat = false;
             if (lineFilterCategory.value === 'すべて') matchCat = true;
             else if (lineFilterCategory.value === '全て') matchCat = isAllCategory(s.category) || isFacilityCategory(s.category);
@@ -2386,7 +2453,7 @@
           formData, selectedUpcomingScheduleId, upcomingSchedules, isUpcoming,
           toggleCategory, setFormType, openCreateTab, deleteSchedule, resetFormData, submitScheduleForm,
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
-          isAllCategory, isFacilityCategory, facilityAmpm, facilityUse, facilityLabel, facilityPlaceChoices, facilityUseChoices, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
+          isAllCategory, isFacilityCategory, otherNoticeText, saveOtherNotice, facilityAmpm, facilityUse, facilityLabel, facilityPlaceChoices, facilityUseChoices, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
           downloadCalendarPDF, prevMonth, nextMonth, isCurrentMonth, goCurrentMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit, activityChoices, toggleActivity, isActivitySelected
         };
