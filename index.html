@@ -124,7 +124,8 @@
       <div class="px-3.5 sm:px-6 py-2.5 flex items-center justify-between">
         <!-- タイトル -->
         <div class="flex items-center space-x-2">
-          <span class="text-xl sm:text-2xl">⚾</span>
+          <button @click="goHome" title="最初の画面に戻る" aria-label="最初の画面に戻る"
+            class="text-xl sm:text-2xl leading-none p-1 -m-1 rounded-full hover:bg-white/10 active:scale-90 transition">⚾</button>
           <div>
             <h1 class="text-lg sm:text-xl font-extrabold font-rounded tracking-wider leading-tight text-white">
               ＫＴ
@@ -1201,6 +1202,21 @@
           viewMode.value = mode;
           pushHistory();
         };
+        // 野球ボールタップで最初の画面（予定タブ・カレンダー表示・今月）に戻る
+        const goHome = () => {
+          const now = new Date();
+          const alreadyHome = currentTab.value === 'schedule' && viewMode.value === 'calendar'
+            && selectedYear.value === now.getFullYear() && selectedMonth.value === now.getMonth() + 1
+            && !selectedDetailItem.value && !showAuthSwitchModal.value;
+          currentTab.value = 'schedule';
+          viewMode.value = 'calendar';
+          selectedYear.value = now.getFullYear();
+          selectedMonth.value = now.getMonth() + 1;
+          selectedDetailItem.value = null;
+          showAuthSwitchModal.value = false;
+          if (!alreadyHome) pushHistory();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
         const openAuthSwitchModal = () => {
           showAuthSwitchModal.value = true;
           pushHistory();
@@ -2175,7 +2191,7 @@
           currentTab, viewMode, loading, submitting, toastMessage,
           isAuthenticated, isAdmin, authChecking, inputPasscode, showAuthSwitchModal, adminInputPass,
           handleLogin, verifyAdminPass, logout,
-          selectedDetailItem, openDetailModal, closeDetailModal, openAuthSwitchModal, closeAuthSwitchModal, goTab, goViewMode, handleCellClick, copyText, copySingleLine, getSingleLineText,
+          selectedDetailItem, openDetailModal, closeDetailModal, openAuthSwitchModal, closeAuthSwitchModal, goTab, goViewMode, goHome, handleCellClick, copyText, copySingleLine, getSingleLineText,
           selectedYear, selectedMonth, selectedCategory, categories, monthAllSchedules, monthActiveDays,
           lineFilterCategory, lineSelectedDate, availableDates,
           schedules, filteredSchedules, generatedLineMessages,
