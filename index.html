@@ -438,13 +438,13 @@
                           @click.stop="openDetailModal(item)"
                           class="p-1.5 sm:p-2 rounded-xl mb-1 cursor-pointer transition-all transform active:scale-95 shadow-xs border border-purple-200 bg-purple-50 text-purple-950 hover:shadow-md">
                           <div class="text-[9px] font-extrabold text-purple-800 flex items-center justify-between">
-                            <span>📢 全体連絡</span>
+                            <span>{{ isFacilityCategory(item.category) ? '🏟 施設予約' : '📢 全体連絡' }}</span>
                             <span v-if="item.isCanceled" class="bg-red-600 text-white px-1.5 py-0.5 rounded text-[9px] font-black">中止</span>
                             <span v-else-if="item.isModified" class="bg-amber-500 text-white px-1.5 py-0.5 rounded text-[9px] font-black animate-pulse flex items-center shadow-xs">
                               <span class="mr-0.5">⚠️</span>変更
                             </span>
                           </div>
-                          <div class="text-[11px] font-bold kt-clamp-2 mt-0.5">{{ item.note || '全体連絡' }}</div>
+                          <div class="text-[11px] font-bold kt-clamp-2 mt-0.5">{{ isFacilityCategory(item.category) ? facilityLabel(item) : (item.note || '全体連絡') }}</div>
                         </div>
                       </td>
                     </tr>
@@ -502,6 +502,15 @@
                   <!-- 中止案内 -->
                   <div v-if="item.isCanceled" class="p-2.5 bg-red-100/90 rounded-xl text-red-700 font-bold text-center">
                     天候不良等により活動中止
+                  </div>
+
+                  <!-- 施設予約の場合 -->
+                  <div v-else-if="isFacilityCategory(item.category)" class="space-y-1.5">
+                    <div class="p-2.5 bg-teal-50/70 rounded-xl border border-teal-200 text-teal-950 space-y-1">
+                      <span class="font-bold text-[11px] block text-teal-900">🏟 施設予約:</span>
+                      <p class="leading-relaxed text-xs font-bold">{{ facilityLabel(item) }}</p>
+                      <p v-if="item.note" class="whitespace-pre-wrap leading-relaxed text-xs kt-clamp-3">{{ item.note }}</p>
+                    </div>
                   </div>
 
                   <!-- 「全て」の場合: 連絡事項 -->
@@ -684,13 +693,21 @@
                 <span class="text-[11px] text-slate-400">※同予定を一括登録できます</span>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 <!-- 全てボタン -->
                 <button type="button" @click="toggleCategory('全て')"
                   :class="formData.categories.includes('全て') ? 'bg-purple-600 text-white font-extrabold shadow-sm' : 'bg-purple-50 text-purple-900 border border-purple-200'"
                   class="py-3 px-2 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
                   <span>👥</span>
                   <span>全て</span>
+                </button>
+
+                <!-- 施設予約 -->
+                <button type="button" @click="toggleCategory('施設予約')"
+                  :class="formData.categories.includes('施設予約') ? 'bg-teal-600 text-white font-extrabold shadow-sm' : 'bg-teal-50 text-teal-900 border border-teal-200'"
+                  class="py-3 px-1 rounded-xl text-sm font-bold transition flex items-center justify-center space-x-1">
+                  <span>🏟</span>
+                  <span>施設予約</span>
                 </button>
 
                 <!-- Aチーム -->
@@ -753,6 +770,52 @@
                 <textarea v-model="formData.note" rows="4"
                   placeholder="例: 雨天のため全学年活動中止。グラウンド清掃（保護者集合9:00）。保護者会のお知らせなど"
                   class="w-full bg-white border border-purple-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-purple-400"></textarea>
+              </div>
+            </div>
+
+            <!-- 「施設予約」選択時の入力欄 -->
+            <div v-else-if="formData.categories.includes('施設予約')" class="bg-teal-50/80 p-3.5 sm:p-4 rounded-2xl border border-teal-200 space-y-3.5">
+              <div class="flex items-center space-x-1 text-teal-900 font-bold text-xs sm:text-sm">
+                <span>🏟</span>
+                <span>施設の仮予約を登録します。使用カテゴリーは後から変更できます</span>
+              </div>
+              <div>
+                <label class="block font-bold text-teal-950 mb-1 text-xs">AM / PM</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" @click="formData.facilityAmpm = 'AM'"
+                    :class="formData.facilityAmpm === 'AM' ? 'bg-teal-600 text-white font-extrabold shadow' : 'bg-white text-teal-900 border border-teal-200'"
+                    class="py-3 rounded-xl text-sm font-bold transition">AM（午前）</button>
+                  <button type="button" @click="formData.facilityAmpm = 'PM'"
+                    :class="formData.facilityAmpm === 'PM' ? 'bg-teal-600 text-white font-extrabold shadow' : 'bg-white text-teal-900 border border-teal-200'"
+                    class="py-3 rounded-xl text-sm font-bold transition">PM（午後）</button>
+                </div>
+              </div>
+              <div>
+                <label class="block font-bold text-teal-950 mb-1 text-xs">予約場所</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button v-for="p in facilityPlaceChoices" :key="p" type="button" @click="formData.facilityPlace = p"
+                    :class="formData.facilityPlace === p ? 'bg-teal-600 text-white font-extrabold shadow' : 'bg-white text-teal-900 border border-teal-200'"
+                    class="py-2.5 px-1 rounded-xl text-xs sm:text-sm font-bold transition">{{ p }}</button>
+                </div>
+                <input v-if="formData.facilityPlace === 'その他'" type="text" v-model="formData.facilityPlaceOther"
+                  placeholder="予約場所を入力"
+                  class="mt-2 w-full bg-white border border-teal-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-teal-400">
+              </div>
+              <div>
+                <label class="block font-bold text-teal-950 mb-1 text-xs">使用カテゴリー</label>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button v-for="c in facilityUseChoices" :key="c" type="button" @click="formData.facilityUseCategory = c"
+                    :class="formData.facilityUseCategory === c ? 'bg-teal-600 text-white font-extrabold shadow' : 'bg-white text-teal-900 border border-teal-200'"
+                    class="py-2.5 px-1 rounded-xl text-xs sm:text-sm font-bold transition">{{ c }}</button>
+                </div>
+                <input v-if="formData.facilityUseCategory === 'その他'" type="text" v-model="formData.facilityUseOther"
+                  placeholder="使用カテゴリーを入力"
+                  class="mt-2 w-full bg-white border border-teal-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-teal-400">
+              </div>
+              <div>
+                <label class="block font-bold text-teal-950 mb-1 text-xs">備考（任意）</label>
+                <textarea v-model="formData.note" rows="2" placeholder="例: 仮予約。会議で使用カテゴリーを決定"
+                  class="w-full bg-white border border-teal-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-teal-400"></textarea>
               </div>
             </div>
 
@@ -957,19 +1020,19 @@
               </span>
             </div>
             <div v-if="!isAllCategory(selectedDetailItem.category)" class="flex items-center justify-between border-b border-slate-200/80 pb-2">
-              <span class="text-slate-500 font-medium">集合時間</span>
+              <span class="text-slate-500 font-medium">{{ isFacilityCategory(selectedDetailItem.category) ? 'AM / PM' : '集合時間' }}</span>
               <span class="font-bold text-slate-800">
-                {{ selectedDetailItem.meetingTime || '-' }}
+                {{ isFacilityCategory(selectedDetailItem.category) ? facilityAmpm(selectedDetailItem) : (selectedDetailItem.meetingTime || '-') }}
               </span>
             </div>
             <div v-if="!isAllCategory(selectedDetailItem.category)" class="flex items-center justify-between border-b border-slate-200/80 pb-2">
-              <span class="text-slate-500 font-medium">活動内容</span>
+              <span class="text-slate-500 font-medium">{{ isFacilityCategory(selectedDetailItem.category) ? '使用カテゴリー' : '活動内容' }}</span>
               <span class="font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
-                {{ selectedDetailItem.activity }}
+                {{ isFacilityCategory(selectedDetailItem.category) ? facilityUse(selectedDetailItem) : selectedDetailItem.activity }}
               </span>
             </div>
             <div v-if="!isAllCategory(selectedDetailItem.category)" class="flex items-center justify-between">
-              <span class="text-slate-500 font-medium">{{ (selectedDetailItem.place1 || selectedDetailItem.place2) ? '集合場所' : '活動場所' }}</span>
+              <span class="text-slate-500 font-medium">{{ isFacilityCategory(selectedDetailItem.category) ? '予約場所' : ((selectedDetailItem.place1 || selectedDetailItem.place2) ? '集合場所' : '活動場所') }}</span>
               <span class="font-bold text-slate-900 flex items-center">
                 <span class="mr-1 text-sm">📍</span>
                 {{ selectedDetailItem.place || '-' }}
@@ -978,7 +1041,7 @@
           </div>
 
           <!-- 試合情報 -->
-          <div v-if="selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.place1 || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2 || selectedDetailItem.activity2"
+          <div v-if="!isFacilityCategory(selectedDetailItem.category) && (selectedDetailItem.tournament || selectedDetailItem.opponent || selectedDetailItem.matchStartTime || selectedDetailItem.umpire || selectedDetailItem.pitchCount || selectedDetailItem.recorder || selectedDetailItem.place1 || selectedDetailItem.opponent2 || selectedDetailItem.matchStartTime2 || selectedDetailItem.umpire2 || selectedDetailItem.pitchCount2 || selectedDetailItem.recorder2 || selectedDetailItem.tournament2 || selectedDetailItem.place2 || selectedDetailItem.activity2)"
                class="bg-blue-50/60 rounded-2xl p-4 border border-blue-100 space-y-2">
             <div class="font-bold text-blue-950 text-xs sm:text-sm border-b border-blue-200/60 pb-1.5 flex items-center">
               <span class="mr-1">⚾</span> 試合情報
@@ -1314,12 +1377,19 @@
           place2: '',
           activity2: '',
           lunch: '不要',
-          note: ''
+          note: '',
+          facilityAmpm: '',
+          facilityPlace: '',
+          facilityPlaceOther: '',
+          facilityUseCategory: '未定',
+          facilityUseOther: ''
         });
 
         const formData = ref(createInitialFormData());
         const selectedUpcomingScheduleId = ref(''); // 変更・中止対象の予定ID
 
+        const facilityPlaceChoices = ["美杉台", "岩沢", "ソフトA", "ソフトB", "阿須", "その他"];
+        const facilityUseChoices = ["未定", "Aチーム", "Bチーム", "Cチーム", "低学年", "その他"];
         const placeChoices = ["加治小A", "加治小B", "加治小C", "加治東小", "美杉台球場", "岩沢", "阿須", "ソフトA", "ソフトB", "その他"];
         // 活動内容は複数選択可。formData.activity には「公式戦・練習試合」のように連結して保持する
         const activityChoices = ['練習', '公式戦', '練習試合', 'イベント'];
@@ -1401,7 +1471,20 @@
           return c === '全て' || c === 'すべて' || c === '全員' || c === '全体';
         };
 
+        const isFacilityCategory = (cat) => String(cat || '').trim() === '施設予約';
+        const facilityAmpm = (item) => {
+          const m = String((item && item.meetingTime) || '').match(/^(AM|PM)/);
+          return m ? m[1] : '';
+        };
+        const facilityUse = (item) => String((item && item.tournament) || '').trim() || '未定';
+        const facilityLabel = (item) => {
+          const place = (item && item.place) || '場所未定';
+          const ampm = facilityAmpm(item);
+          return `${place}${ampm ? ' ' + ampm : ''}（${facilityUse(item)}）`;
+        };
+
         const getCategoryBadgeClass = (cat) => {
+          if (isFacilityCategory(cat)) return 'bg-teal-100 text-teal-900 border-teal-200';
           if (isAllCategory(cat)) return 'bg-purple-100 text-purple-900 border-purple-200';
           if (cat === 'Aチーム') return 'bg-blue-100 text-blue-900 border-blue-200';
           if (cat === 'Bチーム') return 'bg-emerald-100 text-emerald-900 border-emerald-200';
@@ -1411,6 +1494,7 @@
         };
 
         const getCategoryBgClass = (cat) => {
+          if (isFacilityCategory(cat)) return 'bg-teal-600';
           if (isAllCategory(cat)) return 'bg-purple-600';
           if (cat === 'Aチーム') return 'bg-blue-600';
           if (cat === 'Bチーム') return 'bg-emerald-600';
@@ -1431,6 +1515,7 @@
         const getCardBorderClass = (item) => {
           if (item.isCanceled) return 'border-red-300 bg-red-50/20';
           if (item.isModified) return 'border-2 border-amber-400 bg-amber-50/20 shadow-md ring-1 ring-amber-400/40';
+          if (isFacilityCategory(item.category)) return 'border-teal-200 bg-teal-50/20';
           if (isAllCategory(item.category)) return 'border-purple-200 bg-purple-50/20';
           return 'border-slate-200';
         };
@@ -1498,7 +1583,7 @@
         // フォームに読み込み済みの既存予定（日付・カテゴリー選択時の自動読み込み判定用）
         const loadedItemId = ref('');
         const loadedSnapshot = ref(null);
-        const FORM_DATA_FIELDS = ['meetingTime','place','placeOther','activity','tournament','opponent','matchStartTime','umpire','pitchCount','recorder','opponent2','matchStartTime2','umpire2','pitchCount2','recorder2','tournament2','place2','activity2','place1','lunch','note'];
+        const FORM_DATA_FIELDS = ['meetingTime','place','placeOther','activity','tournament','opponent','matchStartTime','umpire','pitchCount','recorder','opponent2','matchStartTime2','umpire2','pitchCount2','recorder2','tournament2','place2','activity2','place1','lunch','note','facilityAmpm','facilityPlace','facilityPlaceOther','facilityUseCategory','facilityUseOther'];
         const snapshotFormData = () => {
           const o = {};
           FORM_DATA_FIELDS.forEach(f => { o[f] = formData.value[f]; });
@@ -1589,6 +1674,24 @@
           formData.value.place1 = item.place1 || '';
           formData.value.activity2 = item.activity2 || '';
           formData.value.lunch = item.lunch || '不要';
+          if (isFacilityCategory(item.category)) {
+            formData.value.facilityAmpm = facilityAmpm(item);
+            if (facilityPlaceChoices.includes(item.place)) {
+              formData.value.facilityPlace = item.place;
+              formData.value.facilityPlaceOther = '';
+            } else {
+              formData.value.facilityPlace = item.place ? 'その他' : '';
+              formData.value.facilityPlaceOther = item.place || '';
+            }
+            const use = facilityUse(item);
+            if (facilityUseChoices.includes(use)) {
+              formData.value.facilityUseCategory = use;
+              formData.value.facilityUseOther = '';
+            } else {
+              formData.value.facilityUseCategory = 'その他';
+              formData.value.facilityUseOther = use;
+            }
+          }
 
           if (type === '中止（雨天など）') {
             formData.value.note = '天候不良等により活動中止';
@@ -1637,11 +1740,11 @@
         };
 
         const toggleCategory = (cat) => {
-          if (cat === '全て') {
-            formData.value.categories = ['全て'];
+          if (cat === '全て' || cat === '施設予約') {
+            formData.value.categories = [cat];
             return;
           }
-          let list = formData.value.categories.filter(c => c !== '全て');
+          let list = formData.value.categories.filter(c => c !== '全て' && c !== '施設予約');
           if (list.includes(cat)) {
             list = list.filter(c => c !== cat);
           } else {
@@ -1830,7 +1933,21 @@
           }
           // ブラウザ標準の required だけだと、未入力時に小さな吹き出しだけで
           // 送信が止まり「何も起きない」ように見えるため、ここで明示的に知らせる
-          if (formData.value.categories.includes('全て')) {
+          if (formData.value.categories.includes('施設予約')) {
+            if (!formData.value.facilityAmpm) { alert("AM / PMを選択してください。"); return; }
+            if (!formData.value.facilityPlace) { alert("予約場所を選択してください。"); return; }
+            if (formData.value.facilityPlace === 'その他' && !formData.value.facilityPlaceOther.trim()) { alert("予約場所の「その他」の内容を入力してください。"); return; }
+            if (formData.value.facilityUseCategory === 'その他' && !formData.value.facilityUseOther.trim()) { alert("使用カテゴリーの「その他」の内容を入力してください。"); return; }
+            const facilityPlaceResolved = formData.value.facilityPlace === 'その他' ? formData.value.facilityPlaceOther.trim() : formData.value.facilityPlace;
+            const facilityUseResolved = formData.value.facilityUseCategory === 'その他' ? formData.value.facilityUseOther.trim() : (formData.value.facilityUseCategory || '未定');
+            // GAS変更なしで保存するため既存列へ対応付ける:
+            // 集合時間=AM/PM・場所（同日同時間帯の別施設も別行になる）、活動内容=施設予約、大会名=使用カテゴリー
+            formData.value.meetingTime = `${formData.value.facilityAmpm}・${facilityPlaceResolved}`;
+            formData.value.place = formData.value.facilityPlace;
+            formData.value.placeOther = formData.value.facilityPlaceOther;
+            formData.value.activity = '施設予約';
+            formData.value.tournament = facilityUseResolved;
+          } else if (formData.value.categories.includes('全て')) {
             if (!formData.value.note || !formData.value.note.trim()) {
               alert("「全て」の場合は、備考・全体連絡事項を入力してください。");
               return;
@@ -1935,7 +2052,7 @@
             const sDate = s.dateFull || `${s.year}/${s.month}/${s.day}`;
             const matchDate = (sDate === dateFull);
             if (!matchDate) return false;
-            if (cat === '全て') return isAllCategory(s.category);
+            if (cat === '全て') return isAllCategory(s.category) || isFacilityCategory(s.category);
             return s.category === cat;
           });
         };
@@ -1945,7 +2062,7 @@
             const matchMonth = (s.year === selectedYear.value && s.month === selectedMonth.value);
             const matchCat = (selectedCategory.value === 'すべて' || 
                               s.category === selectedCategory.value || 
-                              isAllCategory(s.category));
+                              isAllCategory(s.category) || isFacilityCategory(s.category));
             return matchMonth && matchCat;
           });
         });
@@ -1974,6 +2091,13 @@
 
           if (isCanceled) {
             return `【加治タイガース 連絡】🌧️\n----------------------------\n■ 対象: ${displayCat}\n■ 日程: ${item.dateFormatted}\n■ 状態: 天候不良等により活動中止\n----------------------------`;
+          }
+
+          if (isFacilityCategory(item.category)) {
+            let msg = `【加治タイガース 施設予約】🏟\n----------------------------\n■ 日程: ${item.dateFormatted}\n■ 予約場所: ${item.place || '-'}\n■ AM/PM: ${facilityAmpm(item) || '-'}\n■ 使用カテゴリー: ${facilityUse(item)}\n`;
+            if (item.note) msg += `■ 備考: ${item.note}\n`;
+            msg += `----------------------------`;
+            return msg;
           }
 
           if (isAllCategory(item.category)) {
@@ -2020,8 +2144,8 @@
           const targets = schedules.value.filter(s => {
             let matchCat = false;
             if (lineFilterCategory.value === 'すべて') matchCat = true;
-            else if (lineFilterCategory.value === '全て') matchCat = isAllCategory(s.category);
-            else matchCat = (s.category === lineFilterCategory.value || isAllCategory(s.category));
+            else if (lineFilterCategory.value === '全て') matchCat = isAllCategory(s.category) || isFacilityCategory(s.category);
+            else matchCat = (s.category === lineFilterCategory.value || isAllCategory(s.category) || isFacilityCategory(s.category));
             if (!matchCat) return false;
             if (lineSelectedDate.value === 'upcoming') {
               const now = new Date();
@@ -2198,7 +2322,7 @@
           formData, selectedUpcomingScheduleId, upcomingSchedules, isUpcoming,
           toggleCategory, setFormType, openCreateTab, resetFormData, submitScheduleForm,
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
-          isAllCategory, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
+          isAllCategory, isFacilityCategory, facilityAmpm, facilityUse, facilityLabel, facilityPlaceChoices, facilityUseChoices, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
           downloadCalendarPDF, prevMonth, nextMonth, isCurrentMonth, goCurrentMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit, activityChoices, toggleActivity, isActivitySelected
         };
