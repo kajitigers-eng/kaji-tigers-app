@@ -467,7 +467,7 @@
                 <textarea v-if="isAdmin" v-model="otherNoticeText" rows="3"
                   placeholder="自由に書けます（例: グラウンド清掃、保護者会、持ち物の連絡など）"
                   class="no-print w-full bg-white border border-amber-300 rounded-xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-amber-400"></textarea>
-                <p v-if="otherNoticeText" class="whitespace-pre-wrap leading-relaxed text-xs sm:text-sm text-slate-800 kt-break-anywhere" :class="{'hidden print:block': isAdmin}">{{ otherNoticeText }}</p>
+                <p v-if="otherNoticeText" class="other-notice-print whitespace-pre-wrap leading-relaxed text-xs sm:text-sm text-slate-800 kt-break-anywhere" :class="{'hidden print:block': isAdmin}">{{ otherNoticeText }}</p>
                 <p v-else-if="!isAdmin" class="text-xs text-slate-500">連絡事項はありません</p>
               </div>
             </div>
@@ -2351,6 +2351,18 @@
             const tbl = element.querySelector('.calendar-main-table');
             const prevZoom = tbl ? tbl.style.zoom : '';
             if (tbl) { tbl.style.zoom = '1'; }
+            // スマホ幅のまま撮ると表の右側が切れて縦長になるため、撮る間だけ幅を広げる
+            const prevElW = element.style.width;
+            const prevTblW = tbl ? tbl.style.width : '';
+            const prevTblMinW = tbl ? tbl.style.minWidth : '';
+            element.style.width = '1100px';
+            if (tbl) { tbl.style.width = '1100px'; tbl.style.minWidth = '1100px'; }
+            // ボタン・入力欄はPDFに入れない。連絡事項は文章の方を表示する
+            const hiddenEls = [];
+            element.querySelectorAll('.no-print').forEach(el => { hiddenEls.push([el, el.style.display]); el.style.display = 'none'; });
+            const noticeP = element.querySelector('.other-notice-print');
+            const prevNoticeClass = noticeP ? noticeP.className : '';
+            if (noticeP) noticeP.classList.remove('hidden');
             try {
               const canvas = await window.html2canvas(element, { scale: 2, useCORS: true, logging: false });
               const imgData = canvas.toDataURL('image/jpeg', 0.98);
@@ -2368,7 +2380,10 @@
               pdf.save(fileName);
             } finally {
               if (sc) { sc.style.maxHeight = prevMaxH; sc.style.overflow = prevOverflow; }
-              if (tbl) { tbl.style.zoom = prevZoom; }
+              if (tbl) { tbl.style.zoom = prevZoom; tbl.style.width = prevTblW; tbl.style.minWidth = prevTblMinW; }
+              element.style.width = prevElW;
+              hiddenEls.forEach(([el, d]) => { el.style.display = d; });
+              if (noticeP) noticeP.className = prevNoticeClass;
             }
             showToast("✅ PDFを保存しました！");
 
