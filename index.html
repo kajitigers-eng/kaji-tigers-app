@@ -259,6 +259,17 @@
           </div>
         </div>
 
+        <!-- カテゴリーごとの取り決め（通年で確認できるアナウンス） -->
+        <div class="flex items-center gap-1.5 bg-white p-2.5 rounded-2xl border border-slate-200/80 shadow-sm no-print overflow-x-auto no-scrollbar">
+          <span class="text-xs font-black text-slate-700 whitespace-nowrap flex items-center"><span class="mr-1">📋</span>取り決め</span>
+          <button v-for="rc in ruleCategories" :key="rc.key" @click="openCategoryRule(rc.key)"
+            :class="getCategoryBadgeClass(rc.key === '全体共通' ? '全て' : rc.key)"
+            class="px-3 py-1.5 rounded-xl text-xs whitespace-nowrap transition active:scale-95 font-extrabold border flex items-center gap-1">
+            <span>{{ rc.label }}</span>
+            <span v-if="hasCategoryRule(rc.key)" class="w-1.5 h-1.5 rounded-full bg-current opacity-70"></span>
+          </button>
+        </div>
+
         <!-- ローディング中表示 -->
         <div v-if="loading" class="py-14 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">
           <span class="inline-block text-2xl animate-spin mb-2">🔄</span>
@@ -987,6 +998,38 @@
       <p class="text-[11px] text-slate-400 font-medium">ＫＴ 予定管理ポータル</p>
     </footer>
 
+    <!-- カテゴリーごとの取り決めモーダル -->
+    <div v-if="ruleCategory"
+         class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-3.5 sm:p-4 no-print"
+         @click.self="closeCategoryRule">
+      <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh] border border-slate-100">
+        <div class="bg-gradient-to-r from-blue-900 via-indigo-900 to-blue-950 text-white p-4 flex items-center justify-between">
+          <div class="flex items-center space-x-2">
+            <span class="text-xl">📋</span>
+            <div>
+              <h3 class="font-bold text-sm sm:text-base font-rounded leading-tight">{{ ruleCategory }}の取り決め</h3>
+              <p class="text-xs text-blue-200">活動期間中いつでも確認できます</p>
+            </div>
+          </div>
+          <button @click="closeCategoryRule" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 active:scale-90 flex items-center justify-center text-white text-base">✕</button>
+        </div>
+        <div class="p-4 sm:p-6 overflow-y-auto space-y-3.5 text-xs sm:text-sm flex-1">
+          <div v-if="isAdmin" class="space-y-2.5">
+            <textarea v-model="ruleText" rows="10"
+              placeholder="このカテゴリーの取り決めを書けます（例: 集合・持ち物・連絡のルールなど）"
+              class="w-full bg-white border border-slate-300 rounded-2xl p-3 text-slate-800 text-base sm:text-sm focus:ring-2 focus:ring-blue-400"></textarea>
+            <button @click="saveCategoryRule" :disabled="submitting"
+              class="w-full py-2.5 bg-blue-700 hover:bg-blue-800 active:scale-95 text-white rounded-2xl text-sm font-black shadow transition disabled:opacity-50">
+              保存
+            </button>
+            <p class="text-[11px] text-slate-500">管理者のみ編集できます。月が変わっても内容は残ります。</p>
+          </div>
+          <p v-else-if="ruleText" class="whitespace-pre-wrap leading-relaxed text-slate-800 kt-break-anywhere">{{ ruleText }}</p>
+          <p v-else class="text-slate-500">まだ登録されていません。</p>
+        </div>
+      </div>
+    </div>
+
     <!-- ========================================== -->
     <!-- 詳細予定モーダル（タップで開く） -->
     <!-- ========================================== -->
@@ -1253,6 +1296,7 @@
         const adminInputPass = ref('');
 
         const selectedDetailItem = ref(null);
+        const ruleCategory = ref(null);
 
         // ==========================================
         // スマホの「戻る」対応
@@ -1270,6 +1314,7 @@
           month: selectedMonth.value,
           detailId: selectedDetailItem.value ? selectedDetailItem.value.id : null,
           authModal: showAuthSwitchModal.value,
+          ruleCategory: ruleCategory.value,
           ...extra
         });
         const pushHistory = (extra = {}) => {
@@ -1294,13 +1339,14 @@
           const now = new Date();
           const alreadyHome = currentTab.value === 'schedule' && viewMode.value === 'calendar'
             && selectedYear.value === now.getFullYear() && selectedMonth.value === now.getMonth() + 1
-            && !selectedDetailItem.value && !showAuthSwitchModal.value;
+            && !selectedDetailItem.value && !showAuthSwitchModal.value && !ruleCategory.value;
           currentTab.value = 'schedule';
           viewMode.value = 'calendar';
           selectedYear.value = now.getFullYear();
           selectedMonth.value = now.getMonth() + 1;
           selectedDetailItem.value = null;
           showAuthSwitchModal.value = false;
+          ruleCategory.value = null;
           if (!alreadyHome) pushHistory();
           window.scrollTo({ top: 0, behavior: 'smooth' });
         };
@@ -1322,6 +1368,16 @@
             selectedDetailItem.value = null;
           }
         };
+        const closeCategoryRule = () => {
+          if (isAdmin.value && ruleText.value.trim() !== ruleSavedText.value.trim()) {
+            if (!confirm('保存していない変更があります。閉じますか？')) return;
+          }
+          if (history.state && history.state.kt && history.state.ruleCategory) {
+            history.back();
+          } else {
+            ruleCategory.value = null;
+          }
+        };
         const applyHistoryState = (state) => {
           applyingHistory = true;
           try {
@@ -1330,6 +1386,7 @@
             if (state.year) selectedYear.value = state.year;
             if (state.month) selectedMonth.value = state.month;
             showAuthSwitchModal.value = !!state.authModal;
+            ruleCategory.value = state.ruleCategory || null;
             if (state.detailId) {
               const found = schedules.value.find(it => it.id === state.detailId);
               selectedDetailItem.value = found || null;
@@ -1363,7 +1420,7 @@
 
         // 描画エラーが起きてもアプリ全体が白くならないよう、モーダルだけ閉じる
         window.__ktOnRenderError = (err) => {
-          try { selectedDetailItem.value = null; } catch(e) {}
+          try { selectedDetailItem.value = null; ruleCategory.value = null; } catch(e) {}
           try { showToast("詳細の表示に失敗しました"); } catch(e) {}
         };
         const selectedYear = ref(new Date().getFullYear());
@@ -1552,6 +1609,81 @@
           }
         };
 
+
+        // カテゴリーごとの取り決め: 通年で1件ずつ、category='カテゴリー連絡事項'・
+        // 日付=2026-01-01固定・集合時間=対象カテゴリーで保存（GAS変更なし）
+        const ruleCategories = [
+          { key: 'Aチーム', label: 'A' },
+          { key: 'Bチーム', label: 'B' },
+          { key: 'Cチーム', label: 'C' },
+          { key: '低学年', label: '低学年' },
+          { key: '全体共通', label: '全体共通' }
+        ];
+        const categoryRuleItem = (key) => schedules.value.find(s =>
+          s.category === 'カテゴリー連絡事項' && s.meetingTime === key) || null;
+        const categoryRuleTextOf = (key) => {
+          const item = categoryRuleItem(key);
+          const t = item ? String(item.note || '') : '';
+          return (t === '（なし）') ? '' : t;
+        };
+        const hasCategoryRule = (key) => categoryRuleTextOf(key).trim() !== '';
+        const ruleText = ref('');
+        const ruleSavedText = ref('');
+        const openCategoryRule = (key) => {
+          ruleCategory.value = key;
+          ruleText.value = categoryRuleTextOf(key);
+          ruleSavedText.value = ruleText.value;
+          pushHistory();
+        };
+        watch([ruleCategory, schedules], () => {
+          if (!ruleCategory.value) return;
+          const t = categoryRuleTextOf(ruleCategory.value);
+          // 編集中（未保存の変更あり）は上書きしない
+          if (ruleText.value.trim() === ruleSavedText.value.trim()) {
+            ruleText.value = t;
+          }
+          ruleSavedText.value = t;
+        });
+        const saveCategoryRule = async () => {
+          if (!ruleCategory.value) return;
+          const key = ruleCategory.value;
+          const text = ruleText.value.trim();
+          const payload = {
+            type: categoryRuleItem(key) ? '予定の変更' : '新規登録',
+            date: '2026-01-01',
+            category: 'カテゴリー連絡事項',
+            meetingTime: key,
+            place: '',
+            placeOther: '',
+            activity: 'カテゴリー連絡事項',
+            tournament: '', opponent: '', matchStartTime: '', umpire: '', pitchCount: '', recorder: '',
+            opponent2: '', matchStartTime2: '', umpire2: '', pitchCount2: '', recorder2: '',
+            tournament2: '', place2: '', activity2: '', place1: '',
+            lunch: '不要',
+            note: text || '（なし）',
+            token: getToken()
+          };
+          submitting.value = true;
+          try {
+            const res = await fetch(GAS_API_URL, {
+              method: "POST",
+              headers: { "Content-Type": "text/plain;charset=utf-8" },
+              body: JSON.stringify(payload)
+            });
+            const result = await res.json();
+            if (result.error === 'unauthorized') { handleUnauthorized(); throw new Error("ログインの有効期限が切れました。再度ログインしてください"); }
+            if (!result.success) throw new Error(result.error || "保存に失敗しました");
+            ruleSavedText.value = text;
+            showToast("📋 " + key + "の取り決めを保存しました");
+            await refreshData();
+          } catch (err) {
+            console.error("保存エラー:", err);
+            alert("保存エラー: " + err.message);
+          } finally {
+            submitting.value = false;
+          }
+        };
+
         const getCategoryBadgeClass = (cat) => {
           if (isFacilityCategory(cat)) return 'bg-teal-100 text-teal-900 border-teal-200';
           if (isAllCategory(cat)) return 'bg-purple-100 text-purple-900 border-purple-200';
@@ -1619,7 +1751,7 @@
           const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
 
           return schedules.value.filter(s => {
-            if (s.category === 'その他連絡事項') return false;
+            if (s.category === 'その他連絡事項' || s.category === 'カテゴリー連絡事項') return false;
             if (s.year && s.month && s.day) {
               const target = new Date(s.year, s.month - 1, s.day, 0, 0, 0);
               return target >= today;
@@ -1938,6 +2070,7 @@
           currentTab.value = 'schedule';
           selectedDetailItem.value = null;
           showAuthSwitchModal.value = false;
+          ruleCategory.value = null;
           replaceHistory({ rootGuard: true });
           showToast("ログアウトしました");
         };
@@ -2155,7 +2288,7 @@
         // ==========================================
         const monthAllSchedules = computed(() => {
           return schedules.value
-            .filter(s => s.year === selectedYear.value && s.month === selectedMonth.value)
+            .filter(s => s.category !== 'カテゴリー連絡事項' && s.year === selectedYear.value && s.month === selectedMonth.value)
             .sort((a, b) => (a.day || 0) - (b.day || 0));
         });
 
@@ -2188,6 +2321,7 @@
 
         const filteredSchedules = computed(() => {
           return schedules.value.filter(s => {
+            if (s.category === 'カテゴリー連絡事項') return false;
             const matchMonth = (s.year === selectedYear.value && s.month === selectedMonth.value);
             const matchCat = (selectedCategory.value === 'すべて' || 
                               s.category === selectedCategory.value || 
@@ -2201,7 +2335,7 @@
           const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
           const map = new Map();
           schedules.value.forEach(s => {
-            if (s.category === 'その他連絡事項') return;
+            if (s.category === 'その他連絡事項' || s.category === 'カテゴリー連絡事項') return;
             if (!s.year || !s.month || !s.day) return;
             const d = new Date(s.year, s.month - 1, s.day, 0, 0, 0);
             if (d < today) return;
@@ -2272,7 +2406,7 @@
 
         const generatedLineMessages = computed(() => {
           const targets = schedules.value.filter(s => {
-            if (s.category === 'その他連絡事項') return false;
+            if (s.category === 'その他連絡事項' || s.category === 'カテゴリー連絡事項') return false;
             let matchCat = false;
             if (lineFilterCategory.value === 'すべて') matchCat = true;
             else if (lineFilterCategory.value === '全て') matchCat = isAllCategory(s.category) || isFacilityCategory(s.category);
@@ -2468,7 +2602,7 @@
           formData, selectedUpcomingScheduleId, upcomingSchedules, isUpcoming,
           toggleCategory, setFormType, openCreateTab, deleteSchedule, resetFormData, submitScheduleForm,
           onSelectUpcomingSchedule, loadScheduleIntoForm, startEditSchedule, startCancelSchedule,
-          isAllCategory, isFacilityCategory, otherNoticeText, saveOtherNotice, facilityAmpm, facilityUse, facilityLabel, facilityPlaceChoices, facilityUseChoices, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
+          isAllCategory, isFacilityCategory, otherNoticeText, saveOtherNotice, ruleCategories, ruleCategory, ruleText, hasCategoryRule, openCategoryRule, closeCategoryRule, saveCategoryRule, facilityAmpm, facilityUse, facilityLabel, facilityPlaceChoices, facilityUseChoices, getCategoryBadgeClass, getCategoryBgClass, getCategoryActiveBadge,
           getCardBorderClass, getScheduleCellClass, getDayColorClass, getDayBadgeClass, getCategorySchedules,
           downloadCalendarPDF, prevMonth, nextMonth, isCurrentMonth, goCurrentMonth, refreshData, placeChoices, timeHours, timeMinutes, meetingHour, meetingMinute, matchHour, matchMinute, match2Hour, match2Minute, staffText, calendarFit, fitZoom, calendarScrollRef, toggleCalendarFit, activityChoices, toggleActivity, isActivitySelected
         };
